@@ -9,7 +9,7 @@ This is the source of truth for **what** gets built, **in what order**, and **wh
 
 | Milestone | What ships | Target (indicative) | Exit criteria |
 |---|---|---|---|
-| **Alpha** | **Desiide** desktop app (VSCodium fork) for macOS (arm64 + x64) and Linux x64, from GitHub Releases, with `desiide-ai` built in (ADR-011). Unsigned: first launch needs one documented step. | ~4 weeks from FND-1 start | A dev downloads and launches Desiide, connects Ollama or a Claude/OpenAI-compat key in <2 min, runs a bug-fix task, sees the Jev routing + risk decisions, and approves a diff. Open VSX extensions install. REL-2 Alpha suite green against the app. |
+| **Alpha** | **Desiide** desktop app (VSCodium fork) for macOS (arm64 + x64) and Linux x64, from GitHub Releases, with `desiide-ai` built in (ADR-011). Unsigned: first launch needs one documented step. | ~4 weeks from FND-1 start | A dev downloads and launches Desiide, connects Ollama or a Claude/OpenAI-compat key in <2 min, **says** a bug-fix task out loud (ADR-024, VOX-1), sees the Jev routing + risk decisions in plain words, and approves a diff. Open VSX extensions install. REL-2 Alpha suite green against the app. |
 | **Beta** | Critique workflow. Live Jev API. The `desiide-ai` extension also published standalone on Open VSX + VS Code Marketplace, for people who stay in VS Code. | ~+3 weeks | Critique and live Jev pass the REL-2 suite in the app. The standalone extension installs from both registries and passes the suite in stock VS Code. |
 | **1.0** | Hardening + pro/enterprise features (see backlog). Windows. Signed builds. | ~+4–6 weeks | Defined at the Beta retro. |
 
@@ -43,6 +43,8 @@ Status: `todo` · `in-progress` · `review` · `done` · `blocked`. A build sess
 | [UI-5](modules/UI-5-decision-panel.md) | Decision panel | Alpha | M | UI-1, JEV-4 | review |
 | [UI-6](modules/UI-6-settings-onboarding.md) | Settings & onboarding | Alpha | M | UI-1, MOD-1, JEV-1 | review |
 | [UI-7](modules/UI-7-studio-theme.md) | Studio theme, icon & motion (ADR-023) | Alpha | M | UI-1, EDT-1 | review |
+| [VOX-1](modules/VOX-1-voice-dictation.md) | Voice dictation, Wispr-class (ADR-024) | Alpha (demo) | L | UI-2, UI-6, MOD-1, EDT-2 | todo |
+| [VOX-2](modules/VOX-2-spoken-replies.md) | Spoken replies + answer by voice (ADR-024) | Alpha | M | VOX-1, UI-3, UI-4 | todo |
 | [EDT-1](modules/EDT-1-fork-build.md) | VSCodium fork & branding | Alpha | M | FND-1 | done |
 | [EDT-2](modules/EDT-2-fork-integration.md) | Built-in extension & default layout | Alpha | S | EDT-1, UI-1 | done |
 | [COR-6](modules/COR-6-multi-root.md) | Multi-root workspaces | Beta | M | COR-3, UI-2, UI-4 | todo |
@@ -61,12 +63,13 @@ Wave 1  FND-1
 Wave 2  FND-2 · UI-1 · EDT-1 · REL-1 (verify CI part)
 Wave 3  COR-1 · COR-3 · MOD-1 · JEV-1 · UI-2 (mock client) · EDT-2
 Wave 4  COR-2 · COR-4 · MOD-2 · MOD-3 · JEV-2 · JEV-4 · UI-3 · UI-6
-Wave 5  COR-5 (single+cascade) · UI-4 · UI-5 · UI-7 · JEV-3 (when docs land)
+Wave 5  COR-5 (single+cascade) · UI-4 · UI-5 · UI-7 · JEV-3 (when docs land) · VOX-1
+Wave 5b VOX-2
 Wave 6  REL-2 (app) · REL-1 (app release) · REL-3  → 🚀 Alpha
 Beta    COR-5 (critique) · COR-6 · REL-1 (extension publish) · REL-2 (standalone extension) · REL-3  → 🚀 Beta
 ```
 
-Critical path to Alpha: `FND-1 → FND-2 → COR-1 → COR-2 → UI-4 → REL-2`. Put the strongest attention there. The app track `EDT-1 → EDT-2 → REL-1 (app release)` also blocks Alpha (ADR-011), but it's short and runs in parallel.
+Critical path to Alpha: `FND-1 → FND-2 → COR-1 → COR-2 → UI-4 → REL-2`. **The public demo also needs VOX-1** (ADR-024): start it next, in parallel with the review of Wave 5. Put the strongest attention there. The app track `EDT-1 → EDT-2 → REL-1 (app release)` also blocks Alpha (ADR-011), but it's short and runs in parallel.
 
 ## 1.0 backlog (not yet briefed; the planning session writes briefs after Beta)
 - Inline tab autocomplete (FIM on a local model, Jev-routed escalation)
