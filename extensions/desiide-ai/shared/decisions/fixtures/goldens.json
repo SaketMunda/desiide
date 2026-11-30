@@ -33,11 +33,7 @@
         "pYes": 0.99
       },
       "policyOutcome": "confirm",
-      "reasons": [
-        "high_risk_area",
-        "sensitive_file",
-        "jev_uncertain"
-      ],
+      "reasons": ["high_risk_area", "sensitive_file", "jev_uncertain"],
       "latencyMs": 212,
       "ts": "2026-11-30T09:00:11.000Z"
     },
@@ -74,11 +70,7 @@
         "pYes": 0.99
       },
       "policyOutcome": "confirm",
-      "reasons": [
-        "high_risk_area",
-        "sensitive_file",
-        "jev_uncertain"
-      ],
+      "reasons": ["high_risk_area", "sensitive_file", "jev_uncertain"],
       "latencyMs": 212,
       "ts": "2026-11-30T09:00:10.000Z"
     },
@@ -115,11 +107,7 @@
         "pYes": 0.99
       },
       "policyOutcome": "confirm",
-      "reasons": [
-        "high_risk_area",
-        "sensitive_file",
-        "jev_uncertain"
-      ],
+      "reasons": ["high_risk_area", "sensitive_file", "jev_uncertain"],
       "latencyMs": 212,
       "ts": "2026-11-30T09:00:09.000Z"
     },
@@ -147,9 +135,7 @@
         "pYes": 0
       },
       "policyOutcome": "block",
-      "reasons": [
-        "deny_list:force_push_protected"
-      ],
+      "reasons": ["deny_list:force_push_protected"],
       "latencyMs": 2,
       "ts": "2026-11-30T09:00:08.000Z"
     },
@@ -186,12 +172,7 @@
         "pYes": 0.95
       },
       "policyOutcome": "confirm",
-      "reasons": [
-        "not_safe_now",
-        "irreversible",
-        "high_risk_area",
-        "sensitive_file"
-      ],
+      "reasons": ["not_safe_now", "irreversible", "high_risk_area", "sensitive_file"],
       "latencyMs": 2,
       "ts": "2026-11-30T09:00:07.000Z"
     },
@@ -228,12 +209,7 @@
         "pYes": 0.1
       },
       "policyOutcome": "confirm",
-      "reasons": [
-        "not_safe_now",
-        "irreversible",
-        "high_risk_area",
-        "sensitive_file"
-      ],
+      "reasons": ["not_safe_now", "irreversible", "high_risk_area", "sensitive_file"],
       "latencyMs": 2,
       "ts": "2026-11-30T09:00:06.000Z"
     },
@@ -270,12 +246,7 @@
         "pYes": 0.1
       },
       "policyOutcome": "confirm",
-      "reasons": [
-        "not_safe_now",
-        "irreversible",
-        "high_risk_area",
-        "sensitive_file"
-      ],
+      "reasons": ["not_safe_now", "irreversible", "high_risk_area", "sensitive_file"],
       "latencyMs": 2,
       "ts": "2026-11-30T09:00:05.000Z"
     },
@@ -303,9 +274,7 @@
         "pYes": 1
       },
       "policyOutcome": "auto",
-      "reasons": [
-        "read_only_allow"
-      ],
+      "reasons": ["read_only_allow"],
       "latencyMs": 2,
       "ts": "2026-11-30T09:00:04.000Z"
     },
@@ -327,13 +296,7 @@
       "result": {
         "kind": "score",
         "score": 3,
-        "probs": [
-          0.05,
-          0.05,
-          0.05,
-          0.8,
-          0.05
-        ]
+        "probs": [0.05, 0.05, 0.05, 0.8, 0.05]
       },
       "workflow": "local-cloud-cascade",
       "reasons": [],
@@ -385,13 +348,7 @@
       "result": {
         "kind": "score",
         "score": 1,
-        "probs": [
-          0.05,
-          0.8,
-          0.05,
-          0.05,
-          0.05
-        ]
+        "probs": [0.05, 0.8, 0.05, 0.05, 0.05]
       },
       "workflow": "local-cloud-cascade",
       "reasons": [],

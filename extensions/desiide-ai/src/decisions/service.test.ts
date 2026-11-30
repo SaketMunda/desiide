@@ -95,7 +95,9 @@ describe('DecisionsService', () => {
 
   it('AC2: the state carries each record exactly as stored, nothing added', async () => {
     const { rpc, service } = setup();
-    const stored = rec({ state: { pack: 'risk_gate@1', actionType: 'apply_edit', editFileCount: 2 } });
+    const stored = rec({
+      state: { pack: 'risk_gate@1', actionType: 'apply_edit', editFileCount: 2 },
+    });
     rpc.pages.push({ decisions: [stored] });
     await service.load();
     expect(service.state().records[0]).toStrictEqual(stored);
@@ -107,18 +109,28 @@ describe('DecisionsService', () => {
     service.onEvent(ev({ type: 'decision_made', decision: rec({ taskId: 't1' }) }));
     service.onEvent(ev({ type: 'decision_made', decision: rec({ taskId: 't2' }) }));
     service.onEvent(ev({ type: 'decision_made', decision: rec({ taskId: null }) }));
-    expect(service.state().tasks).toEqual([{ id: 't2' }, { id: 't1', title: 'fix the cart total' }]);
+    expect(service.state().tasks).toEqual([
+      { id: 't2' },
+      { id: 't1', title: 'fix the cart total' },
+    ]);
   });
 
   it('savings: hidden without prices, then computed from usage events and the strong role', () => {
     const { service } = setup({
       models: [
         { id: 'qwen', provider: 'ollama', model: 'qwen3.5' },
-        { id: 'claude', provider: 'anthropic', model: 'claude-sonnet-5-5', costPerMTok: { input: 3, output: 15 } },
+        {
+          id: 'claude',
+          provider: 'anthropic',
+          model: 'claude-sonnet-5-5',
+          costPerMTok: { input: 3, output: 15 },
+        },
       ],
       roles: { cheap: 'qwen', strong: 'claude' },
     } as Partial<DesiideConfig>);
-    service.onEvent(ev({ type: 'usage', modelId: 'qwen', usage: { inputTokens: 1_000_000, outputTokens: 0 } }));
+    service.onEvent(
+      ev({ type: 'usage', modelId: 'qwen', usage: { inputTokens: 1_000_000, outputTokens: 0 } }),
+    );
     expect(service.state().savings).toEqual({
       localTasks: 1,
       cloudTasks: 0,
@@ -131,15 +143,24 @@ describe('DecisionsService', () => {
   });
 
   it('Jev status follows the settings and the latest live decision', () => {
-    const { service } = setup({ jev: { enabled: true, endpoint: 'https://jev.example.com' } } as Partial<DesiideConfig>);
+    const { service } = setup({
+      jev: { enabled: true, endpoint: 'https://jev.example.com' },
+    } as Partial<DesiideConfig>);
     expect(service.state().jev).toBe('configured');
-    service.onEvent(ev({ type: 'decision_made', decision: rec({ engine: 'rules', reasons: ['jev_unavailable'] }) }));
+    service.onEvent(
+      ev({
+        type: 'decision_made',
+        decision: rec({ engine: 'rules', reasons: ['jev_unavailable'] }),
+      }),
+    );
     expect(service.state().jev).toBe('degraded');
     expect(setup().service.state().jev).toBe('off');
   });
 
   it('shows the thresholds in force, never looser than the defaults', () => {
-    const { service } = setup({ gating: { mode: 'strict', thresholds: { autoSafeNowMin: 0.95, autoHighRiskMax: 0.9 } } } as Partial<DesiideConfig>);
+    const { service } = setup({
+      gating: { mode: 'strict', thresholds: { autoSafeNowMin: 0.95, autoHighRiskMax: 0.9 } },
+    } as Partial<DesiideConfig>);
     const t = service.state().thresholds;
     expect(t.mode).toBe('strict');
     expect(t.values['autoSafeNowMin']).toBe(0.95);
@@ -149,16 +170,29 @@ describe('DecisionsService', () => {
   it('replay posts the comparison, or an actionable error', async () => {
     const { rpc, posted, service } = setup();
     await service.replay('d1');
-    expect(posted.at(-1)).toEqual({ type: 'decisions.replayed', id: 'd1', error: 'Replay failed: Unknown decision d1' });
+    expect(posted.at(-1)).toEqual({
+      type: 'decisions.replayed',
+      id: 'd1',
+      error: 'Replay failed: Unknown decision d1',
+    });
     const r = rec();
     rpc.replayed = {
       record: r,
       rules: { engine: 'rules', result: r.result, policyOutcome: 'auto', latencyMs: 1 },
-      jev: { engine: 'jev', result: { kind: 'noul', answer: 'no', pYes: 0.2 }, policyOutcome: 'confirm', latencyMs: 300 },
+      jev: {
+        engine: 'jev',
+        result: { kind: 'noul', answer: 'no', pYes: 0.2 },
+        policyOutcome: 'confirm',
+        latencyMs: 300,
+      },
       differs: true,
     };
     await service.replay(r.id);
-    expect(posted.at(-1)).toMatchObject({ type: 'decisions.replayed', id: r.id, replay: { differs: true, jev: { policyOutcome: 'confirm' } } });
+    expect(posted.at(-1)).toMatchObject({
+      type: 'decisions.replayed',
+      id: r.id,
+      replay: { differs: true, jev: { policyOutcome: 'confirm' } },
+    });
   });
 
   it('keeps at most 500 records and then stops offering older pages', async () => {
@@ -174,7 +208,9 @@ describe('DecisionsService', () => {
   it('notifies on every change', () => {
     const { service, changes } = setup();
     service.onEvent(ev({ type: 'decision_made', decision: rec() }));
-    service.onEvent(ev({ type: 'usage', modelId: 'x', usage: { inputTokens: 1, outputTokens: 1 } }));
+    service.onEvent(
+      ev({ type: 'usage', modelId: 'x', usage: { inputTokens: 1, outputTokens: 1 } }),
+    );
     service.onEvent(ev({ type: 'text_delta', text: 'hi' }));
     expect(changes()).toBe(2);
   });

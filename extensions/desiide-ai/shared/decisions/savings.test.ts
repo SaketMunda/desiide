@@ -8,12 +8,26 @@ import {
   type UsageEntry,
 } from './savings.ts';
 
-const strong: PricedModel = { id: 'claude', locality: 'cloud', costPerMTok: { input: 3, output: 15 } };
+const strong: PricedModel = {
+  id: 'claude',
+  locality: 'cloud',
+  costPerMTok: { input: 3, output: 15 },
+};
 const local: PricedModel = { id: 'qwen', locality: 'local' };
-const cheapCloud: PricedModel = { id: 'mini', locality: 'cloud', costPerMTok: { input: 0.15, output: 0.6 } };
+const cheapCloud: PricedModel = {
+  id: 'mini',
+  locality: 'cloud',
+  costPerMTok: { input: 0.15, output: 0.6 },
+};
 const unpricedCloud: PricedModel = { id: 'mystery', locality: 'cloud' };
 
-const use = (taskId: string, modelId: string, inputTokens: number, outputTokens: number, costUsd?: number): UsageEntry => ({
+const use = (
+  taskId: string,
+  modelId: string,
+  inputTokens: number,
+  outputTokens: number,
+  costUsd?: number,
+): UsageEntry => ({
   taskId,
   modelId,
   inputTokens,
@@ -23,13 +37,22 @@ const use = (taskId: string, modelId: string, inputTokens: number, outputTokens:
 
 describe('computeSavings (AC3)', () => {
   it('is hidden when no model has a price', () => {
-    expect(computeSavings([use('t1', 'qwen', 1000, 100)], [local, unpricedCloud], 'mystery')).toBeUndefined();
+    expect(
+      computeSavings([use('t1', 'qwen', 1000, 100)], [local, unpricedCloud], 'mystery'),
+    ).toBeUndefined();
   });
 
   it('local turns cost nothing; the baseline prices the same tokens at the strong model', () => {
     // 1M in + 100k out on the strong model = 3 + 1.5 = $4.50.
     const s = computeSavings([use('t1', 'qwen', 1_000_000, 100_000)], [local, strong], 'claude');
-    expect(s).toEqual({ localTasks: 1, cloudTasks: 0, complete: true, savedUsd: 4.5, spentUsd: 0, baselineUsd: 4.5 });
+    expect(s).toEqual({
+      localTasks: 1,
+      cloudTasks: 0,
+      complete: true,
+      savedUsd: 4.5,
+      spentUsd: 0,
+      baselineUsd: 4.5,
+    });
   });
 
   it("uses the orchestrator's costUsd when given, and the config price otherwise", () => {
@@ -68,7 +91,7 @@ describe('computeSavings (AC3)', () => {
     );
     expect(s).toMatchObject({ complete: false, missing: 'No price for mystery.' });
     expect(s?.savedUsd).toBeUndefined();
-    expect(savingsLine(s!)).toBe('— saved');
+    expect(s && savingsLine(s)).toBe('— saved');
   });
 
   it('a model removed from settings counts as unpriced cloud', () => {

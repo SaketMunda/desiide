@@ -1,0 +1,509 @@
+/*
+ * Decisions view (UI-5). A calm timeline, not a dashboard: each decision is one sentence in
+ * Desiide's voice, with the receipt (questions, probabilities, pack, engine, latency) one click
+ * away. State colors follow ADR-023: violet = routing, lime = went ahead, amber = your call,
+ * red = stopped. Motion: a new card rises and its dot pulses once (<= 240 ms); colors ease.
+ * Everything is off under prefers-reduced-motion (kit.css).
+ */
+
+.dz-dec {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desiide-space-3);
+  padding: var(--desiide-space-3) var(--desiide-space-3) var(--desiide-space-4);
+  font-family: var(--desiide-font);
+  color: var(--desiide-fg);
+}
+
+/* --- Header --- */
+
+.dz-dec__head {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desiide-space-2);
+}
+
+.dz-dec__title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--desiide-space-2);
+}
+
+.dz-dec__title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--desiide-fg-strong);
+}
+
+.dz-jev {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 9px;
+  border: 1px solid var(--desiide-border);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--desiide-fg-muted);
+  font: 500 11px/18px var(--desiide-font-mono);
+  cursor: pointer;
+  transition:
+    border-color var(--desiide-motion-fast) ease,
+    color var(--desiide-motion-fast) ease;
+}
+.dz-jev:hover {
+  color: var(--desiide-fg);
+  border-color: color-mix(in srgb, var(--desiide-state-decision) 55%, transparent);
+}
+.dz-jev:focus-visible {
+  outline: 1px solid var(--desiide-focus);
+  outline-offset: 2px;
+}
+.dz-jev__dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--desiide-fg-muted);
+}
+.dz-jev--connected .dz-jev__dot {
+  background: var(--desiide-state-decision);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--desiide-state-decision) 22%, transparent);
+}
+.dz-jev--configured .dz-jev__dot {
+  background: var(--desiide-state-running);
+}
+.dz-jev--degraded .dz-jev__dot {
+  background: var(--desiide-state-needs);
+}
+
+.dz-savings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 10px;
+  padding: 10px 12px;
+  border-radius: var(--desiide-radius);
+  background:
+    radial-gradient(
+      120% 140% at 0% 0%,
+      color-mix(in srgb, var(--desiide-state-done) 9%, transparent),
+      transparent 60%
+    ),
+    var(--desiide-surface);
+  border: 1px solid var(--desiide-border);
+}
+.dz-savings__money {
+  font: 600 16px/1.2 var(--desiide-font-mono);
+  color: var(--desiide-fg-strong);
+}
+.dz-savings__money.is-positive {
+  color: var(--desiide-state-done);
+}
+.dz-savings__tasks {
+  font-size: 12px;
+  color: var(--desiide-fg);
+}
+.dz-savings__est {
+  margin-left: auto;
+  font: 500 10px/1 var(--desiide-font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--desiide-fg-muted);
+}
+
+.dz-dec__filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--desiide-space-2);
+}
+.dz-dec__task {
+  flex: 1 1 140px;
+  min-width: 0;
+  padding: 3px 6px;
+  border: 1px solid var(--vscode-dropdown-border, var(--desiide-border));
+  border-radius: var(--desiide-radius-sm);
+  background: var(--vscode-dropdown-background, var(--desiide-surface));
+  color: var(--vscode-dropdown-foreground, var(--desiide-fg));
+  font: inherit;
+  font-size: 12px;
+}
+
+.dz-dec__note {
+  display: flex;
+  gap: 6px;
+  margin: 0;
+  font-size: 12px;
+  color: var(--desiide-fg-muted);
+}
+
+/* --- Empty --- */
+
+.dz-dec__empty {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: var(--desiide-space-4) var(--desiide-space-2);
+}
+.dz-dec__empty-glyph {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--desiide-state-decision) 14%, transparent);
+  color: var(--desiide-state-decision);
+  font-size: 18px;
+}
+.dz-dec__empty-title {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--desiide-fg-strong);
+}
+.dz-dec__empty-body {
+  margin: 0;
+  max-width: 34ch;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--desiide-fg-muted);
+}
+
+/* --- Timeline --- */
+
+.dz-timeline {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0 0 0 18px;
+  list-style: none;
+}
+/* The rail. */
+.dz-timeline::before {
+  content: '';
+  position: absolute;
+  left: 5px;
+  top: 10px;
+  bottom: 10px;
+  width: 1px;
+  background: linear-gradient(var(--desiide-border), transparent);
+}
+
+.dz-card {
+  --tone: var(--desiide-state-decision);
+  position: relative;
+  padding: 8px 10px 8px 8px;
+  border-radius: var(--desiide-radius);
+  transition: background var(--desiide-motion-base) ease;
+}
+.dz-card--done {
+  --tone: var(--desiide-state-done);
+}
+.dz-card--needs {
+  --tone: var(--desiide-state-needs);
+}
+.dz-card--blocked {
+  --tone: var(--desiide-state-blocked);
+}
+.dz-card:hover,
+.dz-card.is-open {
+  background: color-mix(in srgb, var(--desiide-surface) 70%, transparent);
+}
+.dz-card.is-open {
+  box-shadow: inset 0 0 0 1px var(--desiide-border);
+}
+
+.dz-card__dot {
+  position: absolute;
+  left: -17px;
+  top: 14px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--tone);
+  box-shadow: 0 0 0 3px var(--desiide-bg);
+  transition: background var(--desiide-motion-base) ease;
+}
+
+.dz-card__headline {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--desiide-fg-strong);
+  text-wrap: pretty;
+}
+.dz-card__code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: color-mix(in srgb, var(--tone) 13%, transparent);
+  color: var(--desiide-fg-strong);
+  font-family: var(--desiide-font-code);
+  font-size: 0.92em;
+  word-break: break-word;
+}
+
+.dz-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 4px;
+  font: 11px/18px var(--desiide-font-mono);
+  color: var(--desiide-fg-muted);
+}
+
+.dz-engine {
+  padding: 0 6px;
+  border-radius: 4px;
+  border: 1px solid var(--desiide-border);
+}
+.dz-engine--jev {
+  border-color: color-mix(in srgb, var(--desiide-state-decision) 60%, transparent);
+  color: var(--desiide-state-decision);
+}
+
+.dz-outcome {
+  color: var(--tone);
+  transition: color var(--desiide-motion-base) ease;
+}
+.dz-outcome--auto {
+  color: var(--desiide-state-done);
+}
+.dz-outcome--confirm {
+  color: var(--desiide-state-needs);
+}
+.dz-outcome--block {
+  color: var(--desiide-state-blocked);
+}
+.dz-outcome--route {
+  color: var(--desiide-state-decision);
+}
+
+.dz-card__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--desiide-fg-muted);
+  font: inherit;
+  cursor: pointer;
+}
+.dz-card__toggle:hover {
+  color: var(--desiide-fg);
+}
+.dz-card__toggle:focus-visible {
+  outline: 1px solid var(--desiide-focus);
+  outline-offset: 1px;
+  border-radius: 4px;
+}
+
+.dz-card__details {
+  display: flex;
+  flex-direction: column;
+  gap: var(--desiide-space-2);
+  margin-top: var(--desiide-space-2);
+}
+.dz-card__details[hidden] {
+  display: none;
+}
+
+/* Landing: rise in, and the dot pulses once in the decision violet. */
+.dz-card.is-landing {
+  animation: dz-rise var(--desiide-motion-slow) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.dz-card.is-landing .dz-card__dot {
+  animation: dz-pulse var(--desiide-motion-slow) ease-out 1;
+}
+@keyframes dz-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@keyframes dz-pulse {
+  from {
+    box-shadow:
+      0 0 0 3px var(--desiide-bg),
+      0 0 0 3px color-mix(in srgb, var(--desiide-state-decision) 70%, transparent);
+  }
+  to {
+    box-shadow:
+      0 0 0 3px var(--desiide-bg),
+      0 0 0 9px transparent;
+  }
+}
+
+/* --- Receipt --- */
+
+.dz-receipt {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dz-q__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.dz-q__label {
+  flex: 1;
+  color: var(--desiide-fg);
+}
+.dz-q__value {
+  font: 500 11px var(--desiide-font-mono);
+  color: var(--desiide-fg-strong);
+}
+.dz-q__choice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dz-reasons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.dz-reason {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--tone) 12%, transparent);
+  font-size: 11.5px;
+  line-height: 18px;
+  color: var(--desiide-fg);
+}
+
+.dz-receipt__line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+  margin: 0;
+  font: 10.5px/1.5 var(--desiide-font-mono);
+  color: var(--desiide-fg-muted);
+}
+
+.dz-card__actions {
+  display: flex;
+  gap: 4px;
+  margin-left: -6px;
+}
+
+/* --- Why? --- */
+
+.dz-why {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dz-why__lead {
+  margin: 0;
+  font-size: 11.5px;
+  color: var(--desiide-fg-muted);
+}
+.dz-why__pack {
+  display: block;
+  margin: 0 0 2px;
+  font: 500 10.5px var(--desiide-font-mono);
+  color: var(--desiide-state-decision);
+}
+.dz-why__thresholds dl {
+  display: grid;
+  gap: 2px;
+  margin: 0;
+}
+.dz-why__thresholds dl > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 11.5px;
+}
+.dz-why__thresholds dt {
+  color: var(--desiide-fg-muted);
+}
+.dz-why__thresholds dd {
+  margin: 0;
+  font-family: var(--desiide-font-mono);
+  color: var(--desiide-fg-strong);
+}
+
+/* --- Replay --- */
+
+.dz-replay {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: var(--desiide-radius-sm);
+  border: 1px solid color-mix(in srgb, var(--desiide-state-done) 35%, transparent);
+  font-size: 12px;
+}
+.dz-replay--differs {
+  border-color: color-mix(in srgb, var(--desiide-state-needs) 55%, transparent);
+}
+.dz-replay--error {
+  flex-direction: row;
+  margin: 0;
+  border-color: color-mix(in srgb, var(--desiide-state-blocked) 45%, transparent);
+}
+.dz-replay__verdict {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-weight: 600;
+  color: var(--desiide-fg-strong);
+}
+.dz-replay__verdict .codicon {
+  color: var(--desiide-state-done);
+}
+.dz-replay--differs .dz-replay__verdict .codicon {
+  color: var(--desiide-state-needs);
+}
+.dz-replay__table {
+  width: 100%;
+  border-collapse: collapse;
+  font: 11px var(--desiide-font-mono);
+}
+.dz-replay__table th,
+.dz-replay__table td {
+  padding: 3px 4px;
+  text-align: left;
+  font-weight: 400;
+}
+.dz-replay__table thead th {
+  color: var(--desiide-fg-muted);
+}
+.dz-replay__table tbody th {
+  font-family: var(--desiide-font);
+  color: var(--desiide-fg);
+}
+.dz-replay__table tr.is-diff td {
+  background: color-mix(in srgb, var(--desiide-state-needs) 12%, transparent);
+  color: var(--desiide-fg-strong);
+}
+.dz-replay__foot {
+  margin: 0;
+  font: 10.5px/1.5 var(--desiide-font-mono);
+  color: var(--desiide-fg-muted);
+}
+
+.dz-dec__more {
+  display: flex;
+  justify-content: center;
+}

@@ -78,7 +78,13 @@ export function computeSavings(
       missing: `No price for ${[...unpriced].sort().join(', ')}.`,
     };
   }
-  return { ...counts, complete: true, savedUsd: baseline - spent, spentUsd: spent, baselineUsd: baseline };
+  return {
+    ...counts,
+    complete: true,
+    savedUsd: baseline - spent,
+    spentUsd: spent,
+    baselineUsd: baseline,
+  };
 }
 
 /** "$0.42", "<$0.01", "$12" — small amounts stay readable. */

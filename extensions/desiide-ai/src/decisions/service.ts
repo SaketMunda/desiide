@@ -140,7 +140,12 @@ export class DecisionsService {
     if (this.records.size <= MAX_DECISIONS) return;
     // Keep the newest; the dropped ones are still in the log, but paging past them would skip
     // records, so stop offering "Show older" (rare: 500+ decisions in one session).
-    const keep = new Set([...this.records.values()].sort(byNewest).slice(0, MAX_DECISIONS).map((r) => r.id));
+    const keep = new Set(
+      [...this.records.values()]
+        .sort(byNewest)
+        .slice(0, MAX_DECISIONS)
+        .map((r) => r.id),
+    );
     for (const id of [...this.records.keys()]) if (!keep.has(id)) this.records.delete(id);
     this.cursor = undefined;
   }

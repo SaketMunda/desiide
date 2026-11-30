@@ -35,7 +35,12 @@ function overconfidentJev(): JevEngine {
         latencyMs: 212,
       }),
     score: () =>
-      Promise.resolve({ engine: 'jev', result: { kind: 'score', score: 4 }, rationale: [], latencyMs: 180 }),
+      Promise.resolve({
+        engine: 'jev',
+        result: { kind: 'score', score: 4 },
+        rationale: [],
+        latencyMs: 180,
+      }),
     choice: (req) =>
       Promise.resolve({
         engine: 'jev',
@@ -72,7 +77,14 @@ export async function buildGoldens(): Promise<Goldens> {
     { engine: rules, newId, now, onDecision },
   );
   for (const state of [riskGateReadOnlyState, exampleRiskGateState, riskGateDenyListedState]) {
-    await evaluateRiskState(state, { engine: rules, settings, taskId: 'task-cart', newId, now, onDecision });
+    await evaluateRiskState(state, {
+      engine: rules,
+      settings,
+      taskId: 'task-cart',
+      newId,
+      now,
+      onDecision,
+    });
   }
   await evaluateRiskState(exampleRiskGateState, {
     engine: overconfidentJev(),

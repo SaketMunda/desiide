@@ -95,7 +95,10 @@ export class DecisionsController implements vscode.Disposable {
         const first = g.records[0];
         return {
           id: g.id,
-          label: [h.lead, h.code, h.tail].filter(Boolean).join(' ').replace(/ ([:.])/g, '$1'),
+          label: [h.lead, h.code, h.tail]
+            .filter(Boolean)
+            .join(' ')
+            .replace(/ ([:.])/g, '$1'),
           description: first ? `${first.pack} · ${first.engine}` : '',
           detail: new Date(g.ts).toLocaleString(),
         };

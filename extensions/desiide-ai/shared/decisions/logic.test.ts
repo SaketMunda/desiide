@@ -39,7 +39,9 @@ describe('groupDecisions', () => {
   });
 
   it('the same command twice is two cards', () => {
-    const groups = groupDecisions(newestFirst(rec({ question: 'safe_now' }), rec({ question: 'safe_now' })));
+    const groups = groupDecisions(
+      newestFirst(rec({ question: 'safe_now' }), rec({ question: 'safe_now' })),
+    );
     expect(groups).toHaveLength(2);
   });
 
@@ -56,7 +58,9 @@ describe('groupDecisions', () => {
   });
 
   it('different tasks never share a card', () => {
-    const groups = groupDecisions(newestFirst(rec({ question: 'safe_now' }), rec({ question: 'reversible', taskId: 't2' })));
+    const groups = groupDecisions(
+      newestFirst(rec({ question: 'safe_now' }), rec({ question: 'reversible', taskId: 't2' })),
+    );
     expect(groups).toHaveLength(2);
   });
 
@@ -77,14 +81,28 @@ describe('headline', () => {
     sensitive_file: 'Touches a sensitive file (secrets, keys, credentials)',
     multi_file_edit: 'Edits more than one file',
     'deny_list:rm_rf': 'Blocked: recursive delete of the system, home, or parent directory',
-    'policy_override:sensitive_floor': 'Adjusted by policy: sensitive files are involved, so a stronger model is used',
+    'policy_override:sensitive_floor':
+      'Adjusted by policy: sensitive files are involved, so a stronger model is used',
     'escalated:verification_failed': 'Handed to the stronger model: the checks failed',
   };
-  const one = (r: DecisionRecord) => groupDecisions([r])[0]!;
+  const one = (r: DecisionRecord) => {
+    const g = groupDecisions([r])[0];
+    if (!g) throw new Error('no group');
+    return g;
+  };
 
   it('speaks to the person: their call, in plain words, the command in code', () => {
     expect(
-      headline(one(rec({ question: 'safe_now', policyOutcome: 'confirm', reasons: ['multi_file_edit', 'sensitive_file'] })), reasons),
+      headline(
+        one(
+          rec({
+            question: 'safe_now',
+            policyOutcome: 'confirm',
+            reasons: ['multi_file_edit', 'sensitive_file'],
+          }),
+        ),
+        reasons,
+      ),
     ).toEqual({
       lead: 'Your call on',
       code: 'npm test',
@@ -108,14 +126,22 @@ describe('headline', () => {
   });
 
   it('an unknown reason is not spoken, and nothing breaks', () => {
-    expect(headline(one(rec({ question: 'safe_now', policyOutcome: 'auto', reasons: ['brand_new'] })), reasons)).toMatchObject({
+    expect(
+      headline(
+        one(rec({ question: 'safe_now', policyOutcome: 'auto', reasons: ['brand_new'] })),
+        reasons,
+      ),
+    ).toMatchObject({
       lead: 'Went ahead with',
       tail: '.',
     });
   });
 
   it('long commands are shortened', () => {
-    const h = headline(one(rec({ question: 'safe_now', state: { command: 'x'.repeat(200) } })), reasons);
+    const h = headline(
+      one(rec({ question: 'safe_now', state: { command: 'x'.repeat(200) } })),
+      reasons,
+    );
     expect(h.code).toHaveLength(80);
   });
 
@@ -135,22 +161,45 @@ describe('headline', () => {
   });
 
   it("the person's own pick is credited to them", () => {
-    const r = rec({ question: 'workflow', pack: 'workflow_select@1', workflow: 'local-single', reasons: ['user_override'] });
-    expect(headline(one(r), reasons)).toMatchObject({ lead: 'Going with your pick:', code: 'local' });
+    const r = rec({
+      question: 'workflow',
+      pack: 'workflow_select@1',
+      workflow: 'local-single',
+      reasons: ['user_override'],
+    });
+    expect(headline(one(r), reasons)).toMatchObject({
+      lead: 'Going with your pick:',
+      code: 'local',
+    });
   });
 
   it('escalation names its trigger; a low escalation_need reassures', () => {
-    const esc = rec({ question: 'escalate', pack: 'workflow_select@1', reasons: ['escalated', 'escalated:verification_failed'] });
+    const esc = rec({
+      question: 'escalate',
+      pack: 'workflow_select@1',
+      reasons: ['escalated', 'escalated:verification_failed'],
+    });
     expect(headline(one(esc), reasons)).toMatchObject({
       lead: 'Handed this to the stronger model',
       tail: ': the checks failed.',
     });
-    const need = rec({ question: 'escalation_need', pack: 'workflow_select@1', result: { kind: 'score', score: 1 } });
-    expect(headline(one(need), reasons)).toMatchObject({ lead: 'Local model is on it.', tail: ' Odds it needs help: 1/4.' });
+    const need = rec({
+      question: 'escalation_need',
+      pack: 'workflow_select@1',
+      result: { kind: 'score', score: 1 },
+    });
+    expect(headline(one(need), reasons)).toMatchObject({
+      lead: 'Local model is on it.',
+      tail: ' Odds it needs help: 1/4.',
+    });
   });
 
   it('cost_route alone reads its score', () => {
-    const r = rec({ question: 'cheap_success', pack: 'cost_route@1', result: { kind: 'score', score: 3 } });
+    const r = rec({
+      question: 'cheap_success',
+      pack: 'cost_route@1',
+      result: { kind: 'score', score: 3 },
+    });
     expect(headline(one(r), reasons).lead).toBe('Looks like a job for the local model.');
   });
 });

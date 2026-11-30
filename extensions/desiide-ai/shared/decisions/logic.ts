@@ -197,7 +197,10 @@ function scoreOf(group: DecisionGroup, question: string): number | undefined {
  * The one sentence a card leads with. `reasons` maps labels to human text (the host translates
  * with JEV-2's `describeReason`); an unknown label is simply not spoken.
  */
-export function headline(group: DecisionGroup, reasons: Readonly<Record<string, string>>): Headline {
+export function headline(
+  group: DecisionGroup,
+  reasons: Readonly<Record<string, string>>,
+): Headline {
   const labels = reasonsOf(group);
   const say = (label: string | undefined) => (label ? spoken(reasons[label]) : undefined);
 
@@ -208,7 +211,12 @@ export function headline(group: DecisionGroup, reasons: Readonly<Record<string, 
     const outcome = outcomeOf(group);
     const tail = (t: string | undefined) => (t ? `: ${t}.` : '.');
     if (outcome === 'block') {
-      return { lead: words ? `Stopped ${words}` : 'Stopped', code, tail: tail(why), tone: 'blocked' };
+      return {
+        lead: words ? `Stopped ${words}` : 'Stopped',
+        code,
+        tail: tail(why),
+        tone: 'blocked',
+      };
     }
     if (outcome === 'auto') {
       return {
@@ -268,7 +276,11 @@ export function headline(group: DecisionGroup, reasons: Readonly<Record<string, 
   if (cheap !== undefined) {
     return cheap >= 3
       ? { lead: 'Looks like a job for the local model.', tail: ` (${cheap}/4)`, tone: 'decision' }
-      : { lead: 'This one probably needs a strong model.', tail: ` (${cheap}/4)`, tone: 'decision' };
+      : {
+          lead: 'This one probably needs a strong model.',
+          tail: ` (${cheap}/4)`,
+          tone: 'decision',
+        };
   }
   return { lead: 'Picked a route for this task.', tone: 'decision' };
 }

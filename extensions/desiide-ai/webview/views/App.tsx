@@ -4,22 +4,23 @@ import { post, useBridge } from '../bridge.ts';
 import { PromptBox } from '../prompt/PromptBox.tsx';
 import { useTranscript } from '../transcript/store.ts';
 import { TaskStream } from '../transcript/TaskStream.tsx';
-import { Button, EmptyState } from '../ui/index.ts';
 import { SettingsPage } from '../settings/SettingsPage.tsx';
 import { Showcase } from './Showcase.tsx';
+import { DecisionsPage, decisionsStore } from '../decisions/DecisionsPage.tsx';
 
 export interface AppProps {
   view: PageId;
 }
 
+// The Decisions view's store must listen before the first render (state can arrive right after init).
+if (document.getElementById('root')?.dataset['view'] === 'decisions') decisionsStore();
+
 export function App({ view }: AppProps) {
   const [showcase, setShowcase] = useState(false);
-  const [devMode, setDevMode] = useState(false);
 
   const onMessage = useCallback((m: ExtensionToWebview) => {
     if (m.type === 'init') {
       setShowcase(m.showcase);
-      setDevMode(m.devMode);
     } else if (m.type === 'showcase') {
       setShowcase(m.enabled);
     }
@@ -31,25 +32,7 @@ export function App({ view }: AppProps) {
   if (view === 'settings') return <SettingsPage />;
   if (showcase) return <Showcase />;
   if (view === 'panel') return <Panel />;
-
-  return (
-    <EmptyState
-      icon="law"
-      title="No decisions yet"
-      description="Routing and risk decisions for your tasks will appear here, with their reasons."
-      action={
-        devMode && (
-          <Button
-            variant="secondary"
-            icon="symbol-color"
-            onClick={() => post({ type: 'command', command: 'desiide.dev.showcase' })}
-          >
-            Show UI kit
-          </Button>
-        )
-      }
-    />
-  );
+  return <DecisionsPage />;
 }
 
 function Panel() {
