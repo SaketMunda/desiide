@@ -16,6 +16,21 @@ export interface SchemaFixture {
 }
 
 const ts = '2026-09-29T12:00:00.000Z';
+const speechModel = {
+  id: 'deepgram-nova',
+  kind: 'transcribe',
+  provider: 'deepgram',
+  model: 'nova-3',
+  apiKey: 'secret:deepgram',
+};
+const audioFormat = { encoding: 'pcm_s16le', sampleRate: 16_000, channels: 1 };
+const voiceResult = {
+  raw: 'um fix the uh cart total rounding in total dot ts',
+  text: 'Fix the cart total rounding in @src/cart/total.ts',
+  polished: true,
+  timings: { transcribeMs: 310, polishMs: 420, totalMs: 740 },
+  models: { transcribe: 'deepgram-nova', polish: 'groq-llama' },
+};
 const range = { start: { line: 3, character: 0 }, end: { line: 9, character: 12 } };
 const fileMeta = { path: 'src/a.ts', sizeLines: 10, language: 'typescript', sensitive: false };
 const toolCall = {
@@ -495,4 +510,45 @@ export const schemaFixtures: Record<string, SchemaFixture> = {
     valid: [{ value: 'sk-test' }, { value: null }],
     invalid: [{}],
   },
+
+  // voice (ADR-024, VOX-1)
+  SpeechProvider: { valid: ['openai-compatible', 'deepgram'], invalid: ['whisper'] },
+  SpeechKind: { valid: ['transcribe', 'speak'], invalid: ['listen'] },
+  SpeechModelConfig: {
+    valid: [speechModel, { id: 'local-whisper', kind: 'transcribe', provider: 'openai-compatible', model: 'whisper-large-v3-turbo', baseUrl: 'http://localhost:8000/v1' }],
+    invalid: [{ ...speechModel, apiKey: 'raw-key' }, { ...speechModel, kind: 'listen' }],
+  },
+  LanguageTag: { valid: ['en', 'en-IN', 'hi'], invalid: ['English', 'EN'] },
+  VoiceConfig: {
+    valid: [{}, { language: 'en-IN', vocabulary: ['Desiide', 'Jev'], polish: false, mode: 'toggle' }],
+    invalid: [{ polishTimeoutMs: 50 }, { mode: 'always_on' }],
+  },
+  AudioFormat: {
+    valid: [audioFormat],
+    invalid: [{ ...audioFormat, encoding: 'opus' }, { ...audioFormat, channels: 2 }],
+  },
+  VoiceVocabulary: {
+    valid: [{}, { files: ['src/cart/total.ts'], symbols: ['cartTotal'] }],
+    invalid: [{ files: ['src/a.ts'], contents: 'export const x = 1' }],
+  },
+  AudioChunk: { valid: ['', 'AAECAw=='], invalid: ['not base64!'] },
+  VoiceResult: {
+    valid: [voiceResult, { ...voiceResult, polished: false, polishSkipped: 'timeout', text: voiceResult.raw }],
+    invalid: [{ ...voiceResult, polishSkipped: 'bored' }, { raw: 'x' }],
+  },
+  VoicePartial: { valid: [{ sessionId: 'v1', text: 'fix the' }], invalid: [{ text: 'x' }] },
+  'voice.start.params': {
+    valid: [{ sessionId: 'v1', format: audioFormat }, { sessionId: 'v1', format: audioFormat, vocabulary: { files: ['src/a.ts'] } }],
+    invalid: [{ sessionId: 'v1' }, { sessionId: 'v1', format: audioFormat, extra: true }],
+  },
+  'voice.start.result': { valid: [{ ok: true }], invalid: [{}] },
+  'voice.audio.params': {
+    valid: [{ sessionId: 'v1', seq: 0, data: 'AAECAw==' }],
+    invalid: [{ sessionId: 'v1', seq: -1, data: 'AA==' }, { sessionId: 'v1', seq: 0, data: '%%' }],
+  },
+  'voice.audio.result': { valid: [{ ok: true }], invalid: [{ ok: false }] },
+  'voice.stop.params': { valid: [{ sessionId: 'v1' }], invalid: [{}] },
+  'voice.stop.result': { valid: [voiceResult], invalid: [{}] },
+  'voice.cancel.params': { valid: [{ sessionId: 'v1' }], invalid: [{ sessionId: '' }] },
+  'voice.cancel.result': { valid: [{ ok: true }], invalid: [null] },
 };

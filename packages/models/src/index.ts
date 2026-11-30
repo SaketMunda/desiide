@@ -79,3 +79,17 @@ export {
 export type { AnthropicAdapterOptions } from './anthropic.ts';
 export { CLAUDE_MODELS, claudeCapabilities, claudeModel } from './anthropic-models.ts';
 export type { ClaudeModel, ThinkingStyle } from './anthropic-models.ts';
+// Speech (ADR-024, VOX-1).
+export { createSpeechRegistry, speechLocality } from './speech/registry.ts';
+export type { SpeechRegistry, SpeechRegistryOptions } from './speech/registry.ts';
+export { createOpenAITranscriber } from './speech/openai-transcribe.ts';
+export { DEEPGRAM_DEFAULT_BASE_URL, createDeepgramTranscriber, deepgramListenUrl } from './speech/deepgram.ts';
+export { pcmToWav, pcmSeconds, vocabularyPrompt } from './speech/wav.ts';
+export type {
+  SpeechProviderContext,
+  TranscribeOptions,
+  TranscribeSession,
+  Transcriber,
+  WebSocketFactory,
+  WebSocketLike,
+} from './speech/types.ts';

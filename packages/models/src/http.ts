@@ -46,6 +46,8 @@ export interface HttpRequest {
   headers?: Record<string, string>;
   /** Serialized as JSON. */
   body?: unknown;
+  /** Multipart body (e.g. an audio upload); fetch sets the boundary header. Exclusive with `body`. */
+  form?: FormData;
 }
 
 export interface HttpOptions {
@@ -191,12 +193,13 @@ export async function httpRequest(req: HttpRequest, options: HttpOptions): Promi
     let response: Response;
     try {
       response = await doFetch(req.url, {
-        method: req.method ?? (req.body === undefined ? 'GET' : 'POST'),
+        method: req.method ?? (req.body === undefined && req.form === undefined ? 'GET' : 'POST'),
         headers: {
           ...(req.body === undefined ? {} : { 'content-type': 'application/json' }),
           ...req.headers,
         },
         ...(req.body === undefined ? {} : { body: JSON.stringify(req.body) }),
+        ...(req.form === undefined ? {} : { body: req.form }),
         signal: combined,
       });
     } catch (error) {
