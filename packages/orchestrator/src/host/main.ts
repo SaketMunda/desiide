@@ -1,6 +1,7 @@
 // Orchestrator process entry, bundled to dist/orchestrator.js. Feature modules (JEV-*, COR-4/5)
 // register their RPC handlers in `configure`. Unregistered methods answer NotImplemented.
-import { BUILTIN_PROVIDERS, createModelRegistry } from '@desiide/models';
+import { BUILTIN_PROVIDERS, createModelRegistry, createSpeechRegistry } from '@desiide/models';
+import { DesiideConfig } from '@desiide/protocol';
 import { randomUUID } from 'node:crypto';
 import { registerConfigUpdate } from '../config/handler.ts';
 import { createContextEngine } from '../context/engine.ts';
@@ -12,6 +13,7 @@ import { registerTaskEngine } from '../tasks/engine.ts';
 import type { TaskManager } from '../tasks/taskManager.ts';
 import { createWorkflowEngine } from '../workflows/engine.ts';
 import { resolveRoles } from '../workflows/roles.ts';
+import { registerVoiceHandlers } from '../voice/service.ts';
 import { startOrchestrator } from './start.ts';
 
 startOrchestrator({
@@ -35,7 +37,24 @@ startOrchestrator({
       newId: () => randomUUID(),
       onDecision: (record) => decisions.record(record),
     });
-    registerConfigUpdate(host, [(config) => models.configure(config), policy.onConfig]);
+    // Voice (ADR-024, VOX-1): speech models by role; polish with `roles.polish`, else `cheap`.
+    const speech = createSpeechRegistry({
+      requestSecret: (ref, signal) => host.requestSecret(ref, signal),
+      logger: logger.child({ component: 'speech' }),
+    });
+    let settings = DesiideConfig.parse({});
+    registerVoiceHandlers(host, {
+      speech,
+      config: () => settings,
+      polishModel: () => (settings.roles.polish ? models.get(settings.roles.polish) : models.forRole('cheap')),
+      logger: logger.child({ component: 'voice' }),
+    });
+    registerConfigUpdate(host, [
+      (config) => (settings = config),
+      (config) => models.configure(config),
+      (config) => speech.configure(config),
+      policy.onConfig,
+    ]);
     const context = createContextEngine({
       workspaceRoots: () => host.session?.workspaceRoots,
       trackProcessGroup: (pid) => host.trackProcessGroup(pid),
