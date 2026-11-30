@@ -25,7 +25,7 @@ export interface ReviewView {
 export interface ReviewControllerOptions {
   panel: ReviewView;
   /** The Decisions view (UI-5), for "View decision". */
-  decisions: { post(message: ExtensionToWebview): void };
+  decisions: { focus(decisionId: string): Promise<void> };
   onEvent(listener: (event: TaskEvent) => void): { dispose(): void };
   rpc: ReviewRpc;
   workspace: ReviewWorkspace;
@@ -61,10 +61,7 @@ export class ReviewController implements vscode.Disposable {
       const out = await this.service.answer(m.taskId, m.approvalId, m.answer, m.reason);
       if (!out.ok) this.warn(out.error);
     });
-    r.on('decision.open', async (m) => {
-      await vscode.commands.executeCommand('desiide.decisions.focus');
-      opts.decisions.post({ type: 'decisions.focus', decisionId: m.decisionId });
-    });
+    r.on('decision.open', (m) => opts.decisions.focus(m.decisionId));
 
     const content: vscode.TextDocumentContentProvider = {
       onDidChange: this.changed.event,

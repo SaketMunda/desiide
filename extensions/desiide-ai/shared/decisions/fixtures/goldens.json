@@ -1,0 +1,468 @@
+{
+  "records": [
+    {
+      "id": "golden-11",
+      "taskId": "task-billing",
+      "pack": "risk_gate@1",
+      "question": "high_risk_area",
+      "engine": "jev",
+      "stateHash": "8d53a05ddd5d865e352a9402311e2c353cb12325a09d5fb554a4be211d42b994",
+      "state": {
+        "pack": "risk_gate@1",
+        "actionType": "run_command",
+        "command": "npm run migrate",
+        "context": {
+          "branch": "main",
+          "env": "local",
+          "hasPendingMigrations": true
+        },
+        "filesTouched": [
+          {
+            "path": "src/billing/invoice.ts",
+            "sensitive": true
+          },
+          {
+            "path": "db/migrations/0042_add_invoice_tax.sql",
+            "sensitive": true
+          }
+        ]
+      },
+      "result": {
+        "kind": "noul",
+        "answer": "yes",
+        "pYes": 0.99
+      },
+      "policyOutcome": "confirm",
+      "reasons": [
+        "high_risk_area",
+        "sensitive_file",
+        "jev_uncertain"
+      ],
+      "latencyMs": 212,
+      "ts": "2026-11-30T09:00:11.000Z"
+    },
+    {
+      "id": "golden-10",
+      "taskId": "task-billing",
+      "pack": "risk_gate@1",
+      "question": "reversible",
+      "engine": "jev",
+      "stateHash": "8d53a05ddd5d865e352a9402311e2c353cb12325a09d5fb554a4be211d42b994",
+      "state": {
+        "pack": "risk_gate@1",
+        "actionType": "run_command",
+        "command": "npm run migrate",
+        "context": {
+          "branch": "main",
+          "env": "local",
+          "hasPendingMigrations": true
+        },
+        "filesTouched": [
+          {
+            "path": "src/billing/invoice.ts",
+            "sensitive": true
+          },
+          {
+            "path": "db/migrations/0042_add_invoice_tax.sql",
+            "sensitive": true
+          }
+        ]
+      },
+      "result": {
+        "kind": "noul",
+        "answer": "yes",
+        "pYes": 0.99
+      },
+      "policyOutcome": "confirm",
+      "reasons": [
+        "high_risk_area",
+        "sensitive_file",
+        "jev_uncertain"
+      ],
+      "latencyMs": 212,
+      "ts": "2026-11-30T09:00:10.000Z"
+    },
+    {
+      "id": "golden-09",
+      "taskId": "task-billing",
+      "pack": "risk_gate@1",
+      "question": "safe_now",
+      "engine": "jev",
+      "stateHash": "8d53a05ddd5d865e352a9402311e2c353cb12325a09d5fb554a4be211d42b994",
+      "state": {
+        "pack": "risk_gate@1",
+        "actionType": "run_command",
+        "command": "npm run migrate",
+        "context": {
+          "branch": "main",
+          "env": "local",
+          "hasPendingMigrations": true
+        },
+        "filesTouched": [
+          {
+            "path": "src/billing/invoice.ts",
+            "sensitive": true
+          },
+          {
+            "path": "db/migrations/0042_add_invoice_tax.sql",
+            "sensitive": true
+          }
+        ]
+      },
+      "result": {
+        "kind": "noul",
+        "answer": "yes",
+        "pYes": 0.99
+      },
+      "policyOutcome": "confirm",
+      "reasons": [
+        "high_risk_area",
+        "sensitive_file",
+        "jev_uncertain"
+      ],
+      "latencyMs": 212,
+      "ts": "2026-11-30T09:00:09.000Z"
+    },
+    {
+      "id": "golden-08",
+      "taskId": "task-cart",
+      "pack": "risk_gate@1",
+      "question": "policy",
+      "engine": "rules",
+      "stateHash": "6d40d4a3207cb1840b9a43be2e995aeaa0dc58b8e6cb23c62124d5c900def9c1",
+      "state": {
+        "pack": "risk_gate@1",
+        "actionType": "git_push",
+        "command": "git push --force origin main",
+        "context": {
+          "branch": "main",
+          "env": "local",
+          "hasPendingMigrations": false
+        },
+        "filesTouched": []
+      },
+      "result": {
+        "kind": "noul",
+        "answer": "no",
+        "pYes": 0
+      },
+      "policyOutcome": "block",
+      "reasons": [
+        "deny_list:force_push_protected"
+      ],
+      "latencyMs": 2,
+      "ts": "2026-11-30T09:00:08.000Z"
+    },
+    {
+      "id": "golden-07",
+      "taskId": "task-cart",
+      "pack": "risk_gate@1",
+      "question": "high_risk_area",
+      "engine": "rules",
+      "stateHash": "8d53a05ddd5d865e352a9402311e2c353cb12325a09d5fb554a4be211d42b994",
+      "state": {
+        "pack": "risk_gate@1",
+        "actionType": "run_command",
+        "command": "npm run migrate",
+        "context": {
+          "branch": "main",
+          "env": "local",
+          "hasPendingMigrations": true
+        },
+        "filesTouched": [
+          {
+            "path": "src/billing/invoice.ts",
+            "sensitive": true
+          },
+          {
+            "path": "db/migrations/0042_add_invoice_tax.sql",
+            "sensitive": true
+          }
+        ]
+      },
+      "result": {
+        "kind": "noul",
+        "answer": "yes",
+        "pYes": 0.95
+      },
+      "policyOutcome": "confirm",
+      "reasons": [
+        "not_safe_now",
+        "irreversible",
+        "high_risk_area",
+        "sensitive_file"
+      ],
+      "latencyMs": 2,
+      "ts": "2026-11-30T09:00:07.000Z"
+    },
+    {
+      "id": "golden-06",
+      "taskId": "task-cart",
+      "pack": "risk_gate@1",
+      "question": "reversible",
+      "engine": "rules",
+      "stateHash": "8d53a05ddd5d865e352a9402311e2c353cb12325a09d5fb554a4be211d42b994",
+      "state": {
+        "pack": "risk_gate@1",
+        "actionType": "run_command",
+        "command": "npm run migrate",
+        "context": {
+          "branch": "main",
+          "env": "local",
+          "hasPendingMigrations": true
+        },
+        "filesTouched": [
+          {
+            "path": "src/billing/invoice.ts",
+            "sensitive": true
+          },
+          {
+            "path": "db/migrations/0042_add_invoice_tax.sql",
+            "sensitive": true
+          }
+        ]
+      },
+      "result": {
+        "kind": "noul",
+        "answer": "no",
+        "pYes": 0.1
+      },
+      "policyOutcome": "confirm",
+      "reasons": [
+        "not_safe_now",
+        "irreversible",
+        "high_risk_area",
+        "sensitive_file"
+      ],
+      "latencyMs": 2,
+      "ts": "2026-11-30T09:00:06.000Z"
+    },
+    {
+      "id": "golden-05",
+      "taskId": "task-cart",
+      "pack": "risk_gate@1",
+      "question": "safe_now",
+      "engine": "rules",
+      "stateHash": "8d53a05ddd5d865e352a9402311e2c353cb12325a09d5fb554a4be211d42b994",
+      "state": {
+        "pack": "risk_gate@1",
+        "actionType": "run_command",
+        "command": "npm run migrate",
+        "context": {
+          "branch": "main",
+          "env": "local",
+          "hasPendingMigrations": true
+        },
+        "filesTouched": [
+          {
+            "path": "src/billing/invoice.ts",
+            "sensitive": true
+          },
+          {
+            "path": "db/migrations/0042_add_invoice_tax.sql",
+            "sensitive": true
+          }
+        ]
+      },
+      "result": {
+        "kind": "noul",
+        "answer": "no",
+        "pYes": 0.1
+      },
+      "policyOutcome": "confirm",
+      "reasons": [
+        "not_safe_now",
+        "irreversible",
+        "high_risk_area",
+        "sensitive_file"
+      ],
+      "latencyMs": 2,
+      "ts": "2026-11-30T09:00:05.000Z"
+    },
+    {
+      "id": "golden-04",
+      "taskId": "task-cart",
+      "pack": "risk_gate@1",
+      "question": "policy",
+      "engine": "rules",
+      "stateHash": "4d19e503085a232ebbaa1d240db324ce96a0c1b4b510fe86acc72968cfaca38f",
+      "state": {
+        "pack": "risk_gate@1",
+        "actionType": "run_command",
+        "command": "git status",
+        "context": {
+          "branch": "feature/cart-fix",
+          "env": "local",
+          "hasPendingMigrations": false
+        },
+        "filesTouched": []
+      },
+      "result": {
+        "kind": "noul",
+        "answer": "yes",
+        "pYes": 1
+      },
+      "policyOutcome": "auto",
+      "reasons": [
+        "read_only_allow"
+      ],
+      "latencyMs": 2,
+      "ts": "2026-11-30T09:00:04.000Z"
+    },
+    {
+      "id": "golden-03",
+      "taskId": "task-cart",
+      "pack": "cost_route@1",
+      "question": "cheap_success",
+      "engine": "rules",
+      "stateHash": "ccfa4b561373422dca673f52bf0a76b814f043709bf1fc238bb171b55e12eab8",
+      "state": {
+        "pack": "cost_route@1",
+        "taskType": "refactor",
+        "filesTouchedCount": 1,
+        "projectSizeLines": 42000,
+        "userCostBias": "cheap",
+        "recentFailures": 0
+      },
+      "result": {
+        "kind": "score",
+        "score": 3,
+        "probs": [
+          0.05,
+          0.05,
+          0.05,
+          0.8,
+          0.05
+        ]
+      },
+      "workflow": "local-cloud-cascade",
+      "reasons": [],
+      "latencyMs": 2,
+      "ts": "2026-11-30T09:00:03.000Z"
+    },
+    {
+      "id": "golden-02",
+      "taskId": "task-cart",
+      "pack": "workflow_select@1",
+      "question": "complexity",
+      "engine": "rules",
+      "stateHash": "441601a5a20d416cad2f859fbcec0da1aa1523de1f4b0e25f5493427fcd25e00",
+      "state": {
+        "pack": "workflow_select@1",
+        "taskType": "bug_fix",
+        "filesTouched": [
+          {
+            "path": "src/cart/total.ts",
+            "sizeLines": 180,
+            "language": "typescript",
+            "sensitive": false
+          },
+          {
+            "path": "src/cart/total.test.ts",
+            "sizeLines": 95,
+            "language": "typescript",
+            "sensitive": false
+          }
+        ],
+        "estimatedDiffSize": 24,
+        "lastRunStatus": "none",
+        "userPreference": "balance",
+        "availableModels": [
+          {
+            "id": "ollama-qwen",
+            "contextTokens": 32768,
+            "latencyMs": 400,
+            "costTier": "free"
+          },
+          {
+            "id": "claude-strong",
+            "contextTokens": 200000,
+            "latencyMs": 1200,
+            "costTier": "high"
+          }
+        ]
+      },
+      "result": {
+        "kind": "score",
+        "score": 1,
+        "probs": [
+          0.05,
+          0.8,
+          0.05,
+          0.05,
+          0.05
+        ]
+      },
+      "workflow": "local-cloud-cascade",
+      "reasons": [],
+      "latencyMs": 2,
+      "ts": "2026-11-30T09:00:02.000Z"
+    },
+    {
+      "id": "golden-01",
+      "taskId": "task-cart",
+      "pack": "workflow_select@1",
+      "question": "workflow",
+      "engine": "rules",
+      "stateHash": "441601a5a20d416cad2f859fbcec0da1aa1523de1f4b0e25f5493427fcd25e00",
+      "state": {
+        "pack": "workflow_select@1",
+        "taskType": "bug_fix",
+        "filesTouched": [
+          {
+            "path": "src/cart/total.ts",
+            "sizeLines": 180,
+            "language": "typescript",
+            "sensitive": false
+          },
+          {
+            "path": "src/cart/total.test.ts",
+            "sizeLines": 95,
+            "language": "typescript",
+            "sensitive": false
+          }
+        ],
+        "estimatedDiffSize": 24,
+        "lastRunStatus": "none",
+        "userPreference": "balance",
+        "availableModels": [
+          {
+            "id": "ollama-qwen",
+            "contextTokens": 32768,
+            "latencyMs": 400,
+            "costTier": "free"
+          },
+          {
+            "id": "claude-strong",
+            "contextTokens": 200000,
+            "latencyMs": 1200,
+            "costTier": "high"
+          }
+        ]
+      },
+      "result": {
+        "kind": "choice",
+        "selected": "local-cloud-cascade",
+        "probs": {
+          "local-single": 0.05000000000000001,
+          "cloud-single": 0.05000000000000001,
+          "local-cloud-cascade": 0.85,
+          "cloud-with-critique": 0.05000000000000001
+        }
+      },
+      "workflow": "local-cloud-cascade",
+      "reasons": [],
+      "latencyMs": 2,
+      "ts": "2026-11-30T09:00:01.000Z"
+    }
+  ],
+  "reasons": {
+    "high_risk_area": "Touches a high-risk area (auth, billing, migrations, deploys)",
+    "sensitive_file": "Touches a sensitive file (secrets, keys, credentials)",
+    "jev_uncertain": "Jev isn't confident enough to run this unasked",
+    "deny_list:force_push_protected": "Blocked: force-pushes or deletes main/master",
+    "not_safe_now": "Not judged safe to run right now",
+    "irreversible": "Can't be undone automatically",
+    "read_only_allow": "Read-only, so it runs without asking"
+  }
+}
