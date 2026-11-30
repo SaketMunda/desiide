@@ -231,6 +231,7 @@ export function PromptBox({ stream, hasTasks = false }: PromptBoxProps = {}) {
   textRef.current = text;
   const submitRef = useRef<(instruction?: string) => void>(() => undefined);
   const [settling, setSettling] = useState(false);
+  const [announce, setAnnounce] = useState('');
   const voice = useVoice(({ text: spoken, chips: spokenChips, result }, setup) => {
     const el = input.current;
     const current = textRef.current;
@@ -242,6 +243,7 @@ export function PromptBox({ stream, hasTasks = false }: PromptBoxProps = {}) {
     replaceText(next.text, next.caret);
     focusInput(el, next.caret);
     setSettling(true);
+    setAnnounce(spoken.trim() ? `Added: ${spoken.trim()}` : '');
     setNotice(
       !result.polished && (result.polishSkipped === 'timeout' || result.polishSkipped === 'error')
         ? {
@@ -521,6 +523,9 @@ export function PromptBox({ stream, hasTasks = false }: PromptBoxProps = {}) {
             onCompositionStart={() => (composing.current = true)}
             onCompositionEnd={() => (composing.current = false)}
           />
+          <span class="desiide-visually-hidden" role="status" aria-live="polite">
+            {announce}
+          </span>
           <span id="desiide-prompt-hint" class="desiide-visually-hidden">
             Enter sends, Shift+Enter adds a new line, @ attaches a file, folder, selection or diff.
           </span>
