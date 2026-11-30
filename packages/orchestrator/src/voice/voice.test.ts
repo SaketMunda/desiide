@@ -290,3 +290,33 @@ describe('polish helpers', () => {
     );
   });
 });
+
+describe('polish guards: nothing added, nothing hollowed out', () => {
+  it('rejects an output that drops most of what was said', () => {
+    expect(
+      plausible(
+        'keep it on my machine please just a small change in session dot ts',
+        '@src/auth/session.ts',
+      ),
+    ).toBe(false);
+  });
+  it('accepts a self-correction that drops the retracted part', () => {
+    expect(
+      plausible(
+        'explain what apply discount does actually no explain cart total',
+        'Explain cartTotal.',
+      ),
+    ).toBe(true);
+    expect(
+      plausible(
+        'open the cart file no wait the checkout file and add a loading state',
+        'Open the checkout file and add a loading state.',
+      ),
+    ).toBe(true);
+  });
+  it('strips inline code marks and an echoed "Output:" label', () => {
+    expect(cleanOutput('Output: The `getSession` function returns null.')).toBe(
+      'The getSession function returns null.',
+    );
+  });
+});
