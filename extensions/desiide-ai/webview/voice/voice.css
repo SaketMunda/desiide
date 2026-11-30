@@ -1,0 +1,219 @@
+/*
+ * Voice (VOX-1, ADR-024). Listening is amber (the "with you" state: Desiide is waiting on you,
+ * ADR-023) with a soft breathing orb and a live waveform; polishing is a calm shimmer; the text
+ * lands with one lime settle. Every animation is off under prefers-reduced-motion (kit.css).
+ */
+
+.dz-voice {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: var(--desiide-space-2);
+  padding: 10px 10px 10px 12px;
+  border-radius: var(--desiide-radius);
+  border: 1px solid color-mix(in srgb, var(--desiide-state-needs) 45%, transparent);
+  background:
+    radial-gradient(140% 160% at 0% 0%, color-mix(in srgb, var(--desiide-state-needs) 10%, transparent), transparent 65%),
+    var(--desiide-surface);
+  animation: dz-voice-in var(--desiide-motion-base) cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.dz-voice--finishing {
+  border-color: color-mix(in srgb, var(--desiide-state-decision) 45%, transparent);
+  background:
+    radial-gradient(140% 160% at 0% 0%, color-mix(in srgb, var(--desiide-state-decision) 10%, transparent), transparent 65%),
+    var(--desiide-surface);
+}
+.dz-voice--error {
+  border-color: color-mix(in srgb, var(--desiide-state-needs) 55%, transparent);
+}
+.dz-voice--error > .codicon {
+  margin-top: 2px;
+  color: var(--desiide-state-needs);
+}
+
+@keyframes dz-voice-in {
+  from {
+    opacity: 0;
+    transform: translateY(3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.dz-voice__orb {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--desiide-state-needs);
+  color: var(--desiide-lime-ink);
+}
+.dz-voice--live .dz-voice__orb::after {
+  content: '';
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, var(--desiide-state-needs) 55%, transparent);
+  animation: dz-voice-breathe 1.6s ease-in-out infinite;
+}
+.dz-voice--finishing .dz-voice__orb {
+  background: var(--desiide-state-decision);
+}
+@keyframes dz-voice-breathe {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scale(1.12);
+    opacity: 0.35;
+  }
+}
+
+.dz-voice__body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+}
+.dz-voice__title {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--desiide-fg-strong);
+}
+.dz-voice__hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--desiide-fg-muted);
+}
+.dz-voice__partial {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--desiide-fg-strong);
+  overflow-wrap: anywhere;
+}
+.dz-voice__shimmer {
+  background: linear-gradient(90deg, var(--desiide-fg-muted) 0%, var(--desiide-fg-strong) 50%, var(--desiide-fg-muted) 100%);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: dz-voice-shimmer 1.4s linear infinite;
+}
+@keyframes dz-voice-shimmer {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+.dz-voice__wave {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+}
+.dz-voice__bar {
+  width: 3px;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--desiide-state-needs);
+  transform-origin: center;
+  transition: transform 90ms linear;
+}
+
+.dz-voice__actions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+.dz-voice__stop,
+.dz-voice__x {
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--desiide-fg-muted);
+  cursor: pointer;
+}
+.dz-voice__stop {
+  color: var(--desiide-state-needs);
+}
+.dz-voice__stop:hover,
+.dz-voice__x:hover {
+  background: color-mix(in srgb, var(--desiide-fg) 10%, transparent);
+  color: var(--desiide-fg);
+}
+.dz-voice__stop:focus-visible,
+.dz-voice__x:focus-visible,
+.dz-mic:focus-visible {
+  outline: 1px solid var(--desiide-focus);
+  outline-offset: 1px;
+}
+
+/* The mic button beside Send. */
+.dz-mic {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 1px solid var(--desiide-border);
+  border-radius: 50%;
+  background: transparent;
+  color: var(--desiide-fg);
+  cursor: pointer;
+  touch-action: none;
+  transition:
+    background var(--desiide-motion-fast) ease,
+    color var(--desiide-motion-fast) ease,
+    border-color var(--desiide-motion-fast) ease;
+}
+.dz-mic:hover {
+  border-color: color-mix(in srgb, var(--desiide-state-needs) 60%, transparent);
+  color: var(--desiide-state-needs);
+}
+.dz-mic.is-live {
+  border-color: var(--desiide-state-needs);
+  background: var(--desiide-state-needs);
+  color: var(--desiide-lime-ink);
+}
+.dz-mic.is-unset {
+  color: var(--desiide-fg-muted);
+}
+.dz-mic:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* The words land: one soft lime settle on the input. */
+.dz-landed {
+  animation: dz-voice-land var(--desiide-motion-slow) ease-out 1;
+}
+@keyframes dz-voice-land {
+  from {
+    box-shadow: 0 0 0 2px color-mix(in srgb, var(--desiide-state-done) 55%, transparent);
+    border-radius: var(--desiide-radius-sm);
+  }
+  to {
+    box-shadow: 0 0 0 8px transparent;
+    border-radius: var(--desiide-radius-sm);
+  }
+}

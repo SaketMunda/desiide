@@ -7,6 +7,7 @@ import './transcript/transcript.css';
 import './review/review.css';
 import './settings/settings.css';
 import './decisions/decisions.css';
+import './voice/voice.css';
 import { App } from './views/App.tsx';
 
 const root = document.getElementById('root');

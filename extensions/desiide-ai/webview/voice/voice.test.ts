@@ -1,6 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { ChunkBuffer, downsample, floatTo16, level, toBase64 } from './pcm.ts';
-import { TAP_MS, insertDictation, voiceReducer, type VoiceEvent, type VoiceState } from './state.ts';
+import {
+  HotkeyTracker,
+  RELEASE_GAP_MS,
+  TAP_MS,
+  insertDictation,
+  voiceReducer,
+  type VoiceEvent,
+  type VoiceState,
+} from './state.ts';
 
 describe('pcm', () => {
   it('downsamples 48 kHz → 16 kHz by averaging windows of 3', () => {
@@ -121,5 +129,29 @@ describe('insertDictation', () => {
     expect(insertDictation('ab', { start: 1, end: 1 }, 'X')).toEqual({ text: 'a X b', caret: 3 });
     expect(insertDictation('keep old text', { start: 5, end: 8 }, 'new')).toEqual({ text: 'keep new text', caret: 8 });
     expect(insertDictation('same', { start: 4, end: 4 }, '  ')).toEqual({ text: 'same', caret: 4 });
+  });
+});
+
+describe('HotkeyTracker', () => {
+  it('OS key repeats while listening mean "held"; their stopping is the release', () => {
+    const t = new HotkeyTracker();
+    expect(t.press(0, false)).toBe('toggle'); // starts listening
+    expect(t.releaseAt()).toBeUndefined();
+    expect(t.press(400, true)).toBe('repeat'); // first auto-repeat (~375 ms on macOS)
+    expect(t.press(490, true)).toBe('repeat');
+    expect(t.releaseAt()).toBe(490 + RELEASE_GAP_MS);
+  });
+
+  it('a quick tap then a later press is a toggle (hands-free stop)', () => {
+    const t = new HotkeyTracker();
+    t.press(0, false);
+    expect(t.press(5_000, true)).toBe('toggle');
+    expect(t.releaseAt()).toBeUndefined();
+  });
+
+  it('presses while idle are always fresh', () => {
+    const t = new HotkeyTracker();
+    t.press(0, false);
+    expect(t.press(100, false)).toBe('toggle');
   });
 });

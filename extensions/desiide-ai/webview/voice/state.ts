@@ -124,3 +124,40 @@ export function insertDictation(
   const next = `${before}${lead}${d}${trail}${after}`;
   return { text: next, caret: before.length + lead.length + d.length };
 }
+
+/** A second hotkey event sooner than this after the last one is the OS key repeat (still held). */
+export const REPEAT_GAP_MS = 600;
+/** Once repeats flow (~every 30–90 ms), their stopping for this long means the key was released. */
+export const RELEASE_GAP_MS = 250;
+
+/**
+ * Tells a held hotkey from a new press. VS Code runs the dictate command on every key repeat, and
+ * when the editor has focus the panel never sees the key-up. So: repeats mean "still holding",
+ * and the repeats stopping means "released".
+ */
+export class HotkeyTracker {
+  private last: number | undefined;
+  private repeating = false;
+
+  /** `toggle` = a fresh press; `repeat` = the key is still held down. */
+  press(now: number, listening: boolean): 'toggle' | 'repeat' {
+    if (listening && this.last !== undefined && now - this.last < REPEAT_GAP_MS) {
+      this.last = now;
+      this.repeating = true;
+      return 'repeat';
+    }
+    this.last = now;
+    this.repeating = false;
+    return 'toggle';
+  }
+
+  /** When to treat the key as released if no further repeat arrives (only while repeating). */
+  releaseAt(): number | undefined {
+    return this.repeating && this.last !== undefined ? this.last + RELEASE_GAP_MS : undefined;
+  }
+
+  reset(): void {
+    this.last = undefined;
+    this.repeating = false;
+  }
+}
