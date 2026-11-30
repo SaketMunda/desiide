@@ -1,0 +1,35 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`golden decisions (AC1) > every record is a valid DecisionRecord, and the groups read as expected 1`] = `
+[
+  {
+    "code": "npm run migrate",
+    "lead": "Your call on",
+    "tail": ": touches a sensitive file (secrets, keys, credentials).",
+    "tone": "needs",
+  },
+  {
+    "code": "git push --force origin main",
+    "lead": "Stopped",
+    "tail": ": force-pushes or deletes main/master.",
+    "tone": "blocked",
+  },
+  {
+    "code": "npm run migrate",
+    "lead": "Your call on",
+    "tail": ": touches a sensitive file (secrets, keys, credentials).",
+    "tone": "needs",
+  },
+  {
+    "code": "git status",
+    "lead": "Went ahead with",
+    "tail": ": read-only, so it runs without asking.",
+    "tone": "done",
+  },
+  {
+    "lead": "Local model goes first.",
+    "tail": " The cloud model only steps in if it gets stuck.",
+    "tone": "decision",
+  },
+]
+`;

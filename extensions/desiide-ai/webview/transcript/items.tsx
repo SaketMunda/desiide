@@ -262,16 +262,21 @@ function ApprovalPlaceholder({ item }: ItemProps<ApprovalItem>) {
 /** Decision ids already shown in this webview: a decision pulses once, when it first lands. */
 export const landedDecisions = new Set<string>();
 
-/** UI-5 adds the panel link (`onClick`) to this chip. */
+/** The inline decision chip; clicking it opens the decision in the Decisions view (UI-5). */
 export function DecisionRow({ item, live }: ItemProps<DecisionItem>) {
   const summary = summarizeDecision(item.decisions);
   const [pulse] = useState(
     () => live && firstLanding(landedDecisions, item.id, item.decisions.at(-1)?.ts, Date.now()),
   );
-  if (!summary) return null;
+  const first = item.decisions[0];
+  if (!summary || !first) return null;
   return (
     <div class="desiide-slot desiide-slot--chip" data-slot="decision">
-      <DecisionChip summary={summary} pulse={pulse} />
+      <DecisionChip
+        summary={summary}
+        pulse={pulse}
+        onClick={() => post({ type: 'decision.open', decisionId: first.id })}
+      />
     </div>
   );
 }

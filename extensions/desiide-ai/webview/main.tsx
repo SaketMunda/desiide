@@ -6,6 +6,7 @@ import './prompt/prompt.css';
 import './transcript/transcript.css';
 import './review/review.css';
 import './settings/settings.css';
+import './decisions/decisions.css';
 import { App } from './views/App.tsx';
 
 const root = document.getElementById('root');

@@ -13,6 +13,7 @@ import {
   statusNotice,
 } from './orchestrator/notice.ts';
 import { PromptController } from './prompt/controller.ts';
+import { DecisionsController } from './decisions/controller.ts';
 import { ReviewController } from './review/controller.ts';
 import { orchestratorReviewRpc } from './review/rpc.ts';
 import { vscodeReviewWorkspace } from './review/vscodeWorkspace.ts';
@@ -21,6 +22,7 @@ import { SettingsController } from './settings/controller.ts';
 import { TRY_IT_PROMPT } from './settings/tryIt.ts';
 import { formatStatus, type StatusState } from './status.ts';
 import { SettingsSection } from '../shared/settings.ts';
+import { DesiideConfig } from '@desiide/protocol';
 import { TranscriptController } from './transcript/controller.ts';
 import { DesiideViewProvider, VIEW_TYPES } from './views/DesiideViewProvider.ts';
 
@@ -38,6 +40,8 @@ export interface DesiideApi {
   readonly settings: Pick<SettingsController, 'open' | 'service'>;
   /** Review & approval (UI-4): what waits for the user, and the review actions. */
   readonly review: Pick<ReviewController, 'service'>;
+  /** Decision panel (UI-5): the timeline's state, replays, savings. */
+  readonly decisions: Pick<DecisionsController, 'service' | 'focus'>;
   setStatus(state: StatusState): void;
 }
 
@@ -56,6 +60,7 @@ export function activate(context: vscode.ExtensionContext): DesiideApi {
     transcript?: TranscriptController;
     settings?: SettingsController;
     review?: ReviewController;
+    decisions?: DecisionsController;
   } = {};
   const host = {
     devMode,
@@ -67,6 +72,7 @@ export function activate(context: vscode.ExtensionContext): DesiideApi {
         late.transcript?.onReady();
         late.review?.onReady();
       }
+      if (view === 'decisions') late.decisions?.onReady();
     },
   };
   const providers = {
@@ -138,7 +144,10 @@ export function activate(context: vscode.ExtensionContext): DesiideApi {
     tasks,
     context.workspaceState,
     log,
-    (task, params) => late.transcript?.created(task, params),
+    (task, params) => {
+      late.transcript?.created(task, params);
+      late.decisions?.service.onTask(task);
+    },
   );
   late.prompt = promptController;
   const transcript = new TranscriptController(
@@ -150,9 +159,26 @@ export function activate(context: vscode.ExtensionContext): DesiideApi {
   late.transcript = transcript;
   const focusPanel = () => vscode.commands.executeCommand(`${VIEW_TYPES.panel}.focus`);
 
+  const decisions = new DecisionsController({
+    view: providers.decisions,
+    rpc: {
+      list: (params) => client.request('decisions.list', params),
+      replay: (id) => client.request('decisions.replay', { id }),
+    },
+    config: () => late.settings?.service.config() ?? DesiideConfig.parse({}),
+    onEvent: (listener) => tasks.onEvent(listener),
+    onOrchestratorReady: (listener) =>
+      client.onStatus((s) => {
+        if (s.state === 'ready') listener();
+      }),
+    isOrchestratorRunning: () => client.status.state === 'ready',
+    log,
+  });
+  late.decisions = decisions;
+
   const review = new ReviewController({
     panel: providers.panel,
-    decisions: providers.decisions,
+    decisions,
     onEvent: (listener) => tasks.onEvent(listener),
     rpc: orchestratorReviewRpc(client),
     workspace: vscodeReviewWorkspace(log),
@@ -208,6 +234,7 @@ export function activate(context: vscode.ExtensionContext): DesiideApi {
     },
     'desiide.showLog': () => channel.show(true),
     'desiide.restartOrchestrator': restartOrchestrator,
+    'desiide.replayDecision': () => decisions.pickAndReplay(),
     'desiide.dev.showcase': () => {
       if (!devMode) {
         log.warn('desiide.dev.showcase is only available in development builds');
@@ -227,6 +254,7 @@ export function activate(context: vscode.ExtensionContext): DesiideApi {
     promptController,
     transcript,
     review,
+    decisions,
     settings,
     { dispose: () => void client.dispose() },
     ...(Object.keys(providers) as ViewId[]).map((view) =>
@@ -265,6 +293,7 @@ export function activate(context: vscode.ExtensionContext): DesiideApi {
     prompt: promptController,
     settings,
     review,
+    decisions,
     setStatus,
   };
 }

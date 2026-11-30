@@ -12,6 +12,9 @@
     },
     {
       "path": "../../packages/jev"
+    },
+    {
+      "path": "../../packages/models"
     }
   ]
 }

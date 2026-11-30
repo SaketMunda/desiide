@@ -8,6 +8,7 @@ import {
   WorkspacePath,
 } from '@desiide/protocol';
 import * as z from 'zod';
+import { DecisionsToHost, DecisionsToWebview } from './decisions/model.ts';
 import { ApprovalAnswer, FileDecision, ProposalReview } from './review/model.ts';
 import { SettingsToHost, SettingsToWebview } from './settings.ts';
 
@@ -171,6 +172,7 @@ export const WebviewToExtension = z.discriminatedUnion('type', [
   }),
   /** Show a decision in the Decisions view (UI-5 renders it). */
   z.strictObject({ type: z.literal('decision.open'), decisionId: Id }),
+  ...DecisionsToHost,
   ...SettingsToHost.options,
 ]);
 export type WebviewToExtension = z.infer<typeof WebviewToExtension>;
@@ -230,7 +232,13 @@ export const ExtensionToWebview = z.discriminatedUnion('type', [
     reasons: z.record(z.string(), z.string()),
   }),
   /** To the Decisions view: select this decision (sent by an approval card's link). */
-  z.object({ type: z.literal('decisions.focus'), decisionId: Id }),
+  z.object({
+    type: z.literal('decisions.focus'),
+    decisionId: Id,
+    /** Also run a replay (the "Replay decision" command). */
+    replay: z.boolean().optional(),
+  }),
+  ...DecisionsToWebview,
   ...SettingsToWebview.options,
 ]);
 export type ExtensionToWebview = z.infer<typeof ExtensionToWebview>;

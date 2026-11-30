@@ -9,6 +9,7 @@ export const COMMAND_IDS = [
   'desiide.showLog',
   'desiide.restartOrchestrator',
   'desiide.dev.showcase',
+  'desiide.replayDecision',
 ] as const;
 export type CommandId = (typeof COMMAND_IDS)[number];
 

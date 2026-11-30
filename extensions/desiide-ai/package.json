@@ -31,7 +31,8 @@
     "onCommand:desiide.openSettings",
     "onCommand:desiide.showLog",
     "onCommand:desiide.restartOrchestrator",
-    "onCommand:desiide.dev.showcase"
+    "onCommand:desiide.dev.showcase",
+    "onCommand:desiide.replayDecision"
   ],
   "contributes": {
     "viewsContainers": {
@@ -97,6 +98,12 @@
         "category": "Desiide"
       },
       {
+        "command": "desiide.replayDecision",
+        "title": "Replay Decision",
+        "category": "Desiide",
+        "icon": "$(debug-rerun)"
+      },
+      {
         "command": "desiide.restartOrchestrator",
         "title": "Restart Orchestrator",
         "category": "Desiide"
@@ -126,6 +133,11 @@
         }
       ],
       "view/title": [
+        {
+          "command": "desiide.replayDecision",
+          "when": "view == desiide.decisions",
+          "group": "navigation@1"
+        },
         {
           "command": "desiide.openSettings",
           "when": "view == desiide.panel",
@@ -475,10 +487,11 @@
     "test:app": "node test/app/run.mjs",
     "screenshots": "node scripts/build.mjs && node scripts/screenshots.mjs",
     "package": "node scripts/build.mjs --production && vsce package --no-dependencies --out desiide-ai.vsix",
-    "test:webview": "node scripts/build.mjs && node test/webview/prompt.mjs && node test/webview/stream.mjs && node test/webview/settings.mjs && node test/webview/states.mjs && node test/webview/review.mjs"
+    "test:webview": "node scripts/build.mjs && node test/webview/prompt.mjs && node test/webview/stream.mjs && node test/webview/settings.mjs && node test/webview/states.mjs && node test/webview/review.mjs && node test/webview/decisions.mjs"
   },
   "dependencies": {
     "@desiide/jev": "workspace:*",
+    "@desiide/models": "workspace:*",
     "@desiide/protocol": "workspace:*",
     "@vscode/codicons": "0.0.46-24",
     "highlight.js": "^11.12.0",

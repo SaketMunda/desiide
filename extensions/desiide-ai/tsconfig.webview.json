@@ -8,5 +8,5 @@
     "outDir": "../../node_modules/.cache/tsc/desiide-ai-webview",
     "tsBuildInfoFile": "../../node_modules/.cache/tsc/desiide-ai-webview.tsbuildinfo"
   },
-  "include": ["webview", "shared"]
+  "include": ["webview", "shared", "shared/decisions/fixtures/*.json"]
 }
