@@ -341,11 +341,9 @@ function QuestionRow({ record: r }: { record: DecisionRecord }) {
   return (
     <div class="dz-q">
       {res.kind === 'noul' && (
-        <ProbabilityBar
-          label={`${q} ${res.answer}`}
-          value={res.pYes}
-          tone={res.answer === 'yes' ? 'done' : res.answer === 'no' ? 'needs' : 'neutral'}
-        />
+        // Violet like every decision: a bar's color never says "good" or "bad" (a high "risky area"
+        // is not a success), the outcome and the sentence do.
+        <ProbabilityBar label={`${q} ${res.answer}`} value={res.pYes} tone="jev" />
       )}
       {res.kind === 'score' && (
         <div class="dz-q__row">
