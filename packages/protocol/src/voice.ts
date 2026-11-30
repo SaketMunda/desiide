@@ -33,7 +33,9 @@ export const SpeechModelConfig = z.strictObject({
 export type SpeechModelConfig = z.infer<typeof SpeechModelConfig>;
 
 /** BCP-47-ish language tag, e.g. `en`, `en-IN`, `hi`. Absent = let the provider detect. */
-export const LanguageTag = z.string().regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/, 'expected a language tag like en or en-IN');
+export const LanguageTag = z
+  .string()
+  .regex(/^[a-z]{2,3}(-[A-Za-z0-9]{2,8})*$/, 'expected a language tag like en or en-IN');
 
 export const VoiceConfig = z.strictObject({
   language: LanguageTag.optional(),
@@ -69,7 +71,10 @@ export const VoiceVocabulary = z.strictObject({
 export type VoiceVocabulary = z.infer<typeof VoiceVocabulary>;
 
 /** Base64 PCM; ~250 ms of 16 kHz audio is 8 KB raw. Capped so one message stays small. */
-export const AudioChunk = z.string().max(256_000).regex(/^[A-Za-z0-9+/]*={0,2}$/, 'expected base64');
+export const AudioChunk = z
+  .string()
+  .max(256_000)
+  .regex(/^[A-Za-z0-9+/]*={0,2}$/, 'expected base64');
 
 /** A session can't run longer than this; the orchestrator stops it (cost + memory bound). */
 export const MAX_VOICE_SECONDS = 300;

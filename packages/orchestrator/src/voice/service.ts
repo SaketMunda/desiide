@@ -1,4 +1,9 @@
-import { ModelError, type ModelAdapter, type SpeechRegistry, type TranscribeSession } from '@desiide/models';
+import {
+  ModelError,
+  type ModelAdapter,
+  type SpeechRegistry,
+  type TranscribeSession,
+} from '@desiide/models';
 import {
   MAX_VOICE_SECONDS,
   type AudioFormat,
@@ -36,11 +41,18 @@ interface Session {
 /** One RPC error shape the extension can show as-is: message + hint + kind. */
 function rpcError(err: unknown): ResponseError<{ kind: string; hint?: string }> {
   if (err instanceof ResponseError) return err as ResponseError<{ kind: string; hint?: string }>;
-  const e = err instanceof ModelError ? err : new ModelError('unknown', err instanceof Error ? err.message : String(err));
-  return new ResponseError(e.kind === 'bad_request' ? ErrorCodes.InvalidParams : ErrorCodes.InternalError, e.message, {
-    kind: e.kind,
-    ...(e.hint ? { hint: e.hint } : {}),
-  });
+  const e =
+    err instanceof ModelError
+      ? err
+      : new ModelError('unknown', err instanceof Error ? err.message : String(err));
+  return new ResponseError(
+    e.kind === 'bad_request' ? ErrorCodes.InvalidParams : ErrorCodes.InternalError,
+    e.message,
+    {
+      kind: e.kind,
+      ...(e.hint ? { hint: e.hint } : {}),
+    },
+  );
 }
 
 /**
@@ -74,7 +86,11 @@ export function registerVoiceHandlers(host: Host, opts: VoiceServiceOptions): { 
     } catch (err) {
       throw rpcError(err);
     }
-    const words = [...config.voice.vocabulary, ...vocabulary.symbols, ...vocabulary.files.map((f) => f.split('/').pop() ?? f)];
+    const words = [
+      ...config.voice.vocabulary,
+      ...vocabulary.symbols,
+      ...vocabulary.files.map((f) => f.split('/').pop() ?? f),
+    ];
     let ended = false;
     const alive = () => !ended;
     const transcribe = transcriber.open({
@@ -86,18 +102,38 @@ export function registerVoiceHandlers(host: Host, opts: VoiceServiceOptions): { 
         if (alive()) void host.notify('voice.partial', { sessionId, text }).catch(() => undefined);
       },
     });
-    sessions.set(sessionId, { id: sessionId, end: () => (ended = true), transcribe, modelId: transcriber.id, format, vocabulary, nextSeq: 0, bytes: 0, capped: false });
-    log?.debug({ sessionId, model: transcriber.id, streaming: transcriber.streaming }, 'voice session started');
+    sessions.set(sessionId, {
+      id: sessionId,
+      end: () => (ended = true),
+      transcribe,
+      modelId: transcriber.id,
+      format,
+      vocabulary,
+      nextSeq: 0,
+      bytes: 0,
+      capped: false,
+    });
+    log?.debug(
+      { sessionId, model: transcriber.id, streaming: transcriber.streaming },
+      'voice session started',
+    );
     return { ok: true };
   });
 
   host.register('voice.audio', ({ sessionId, seq, data }) => {
     const s = sessions.get(sessionId);
-    if (!s) throw new ResponseError(ErrorCodes.InvalidParams, 'This dictation already ended', { kind: 'bad_request' });
+    if (!s)
+      throw new ResponseError(ErrorCodes.InvalidParams, 'This dictation already ended', {
+        kind: 'bad_request',
+      });
     if (seq < s.nextSeq) return { ok: true }; // a duplicate: ignore
     if (seq > s.nextSeq) {
       drop(sessionId);
-      throw new ResponseError(ErrorCodes.InvalidParams, 'Audio arrived out of order; dictation stopped', { kind: 'bad_request', hint: 'Try again.' });
+      throw new ResponseError(
+        ErrorCodes.InvalidParams,
+        'Audio arrived out of order; dictation stopped',
+        { kind: 'bad_request', hint: 'Try again.' },
+      );
     }
     s.nextSeq++;
     if (s.capped) return { ok: true };
@@ -119,7 +155,10 @@ export function registerVoiceHandlers(host: Host, opts: VoiceServiceOptions): { 
 
   host.register('voice.stop', async ({ sessionId }, { signal }): Promise<VoiceResult> => {
     const s = sessions.get(sessionId);
-    if (!s) throw new ResponseError(ErrorCodes.InvalidParams, 'This dictation already ended', { kind: 'bad_request' });
+    if (!s)
+      throw new ResponseError(ErrorCodes.InvalidParams, 'This dictation already ended', {
+        kind: 'bad_request',
+      });
     const start = now();
     let raw: string;
     try {
@@ -134,17 +173,34 @@ export function registerVoiceHandlers(host: Host, opts: VoiceServiceOptions): { 
     const config = opts.config();
     const base = { raw, models: { transcribe: s.modelId } };
 
-    const finish = (r: Omit<VoiceResult, 'timings' | 'models' | 'raw'> & { polishMs?: number; polishModel?: string }): VoiceResult => {
+    const finish = (
+      r: Omit<VoiceResult, 'timings' | 'models' | 'raw'> & {
+        polishMs?: number;
+        polishModel?: string;
+      },
+    ): VoiceResult => {
       const result: VoiceResult = {
         raw,
         text: r.text,
         polished: r.polished,
         ...(r.polishSkipped ? { polishSkipped: r.polishSkipped } : {}),
-        timings: { transcribeMs, ...(r.polishMs === undefined ? {} : { polishMs: r.polishMs }), totalMs: Math.max(0, Math.round(now() - start)) },
+        timings: {
+          transcribeMs,
+          ...(r.polishMs === undefined ? {} : { polishMs: r.polishMs }),
+          totalMs: Math.max(0, Math.round(now() - start)),
+        },
         models: { ...base.models, ...(r.polishModel ? { polish: r.polishModel } : {}) },
       };
       log?.info(
-        { sessionId, seconds: +(s.bytes / (s.format.sampleRate * 2)).toFixed(1), chars: result.text.length, polished: result.polished, skipped: result.polishSkipped, ...result.timings, capped: s.capped },
+        {
+          sessionId,
+          seconds: +(s.bytes / (s.format.sampleRate * 2)).toFixed(1),
+          chars: result.text.length,
+          polished: result.polished,
+          skipped: result.polishSkipped,
+          ...result.timings,
+          capped: s.capped,
+        },
         'voice session finished',
       );
       return result;
@@ -160,14 +216,24 @@ export function registerVoiceHandlers(host: Host, opts: VoiceServiceOptions): { 
     }
     const out = await polishTranscript(raw, {
       adapter,
-      vocabulary: { files: s.vocabulary.files, symbols: s.vocabulary.symbols, words: config.voice.vocabulary },
+      vocabulary: {
+        files: s.vocabulary.files,
+        symbols: s.vocabulary.symbols,
+        words: config.voice.vocabulary,
+      },
       timeoutMs: config.voice.polishTimeoutMs,
       signal,
       now,
     });
     return out.polished
       ? finish({ text: out.text, polished: true, polishMs: out.ms, polishModel: adapter.id })
-      : finish({ text: raw, polished: false, polishSkipped: out.reason, polishMs: out.ms, polishModel: adapter.id });
+      : finish({
+          text: raw,
+          polished: false,
+          polishSkipped: out.reason,
+          polishMs: out.ms,
+          polishModel: adapter.id,
+        });
   });
 
   return { active: () => sessions.size };

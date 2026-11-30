@@ -270,7 +270,12 @@ export class SettingsService {
   }
 
   /** A preset → a `desiide.speechModels` entry, made the `transcribe` role; the key to SecretStorage. */
-  private async saveVoiceModel(presetId: SpeechPresetId, model: string, baseUrl: string | undefined, key: string | undefined): Promise<void> {
+  private async saveVoiceModel(
+    presetId: SpeechPresetId,
+    model: string,
+    baseUrl: string | undefined,
+    key: string | undefined,
+  ): Promise<void> {
     const preset = speechPresetById(presetId);
     const url = (baseUrl?.trim() || preset.baseUrl) ?? undefined;
     const entry = SpeechModelConfig.safeParse({
@@ -283,7 +288,7 @@ export class SettingsService {
       ...(preset.local ? { locality: 'local' } : {}),
     });
     if (!entry.success) {
-      this.notice('error', 'That server address isn\'t a valid URL, like http://localhost:8000/v1.');
+      this.notice('error', "That server address isn't a valid URL, like http://localhost:8000/v1.");
       return;
     }
     if (key && preset.keyRef) {
@@ -324,7 +329,10 @@ export class SettingsService {
   /** The Test button: a few seconds of audio through the real pipeline (transcribe + polish). */
   private async testVoice(pcm: string): Promise<void> {
     if (!this.deps.hasWorkspace()) {
-      this.deps.post({ type: 'settings.voiceTest', error: { message: 'Open a folder first: voice runs in the orchestrator, which needs one.' } });
+      this.deps.post({
+        type: 'settings.voiceTest',
+        error: { message: 'Open a folder first: voice runs in the orchestrator, which needs one.' },
+      });
       return;
     }
     const sessionId = `settings-test-${Date.now()}`;
@@ -336,7 +344,11 @@ export class SettingsService {
       });
       const step = 64_000; // base64 chars per message (multiple of 4)
       for (let i = 0, seq = 0; i < pcm.length; i += step, seq++) {
-        await this.deps.orchestrator.request('voice.audio', { sessionId, seq, data: pcm.slice(i, i + step) });
+        await this.deps.orchestrator.request('voice.audio', {
+          sessionId,
+          seq,
+          data: pcm.slice(i, i + step),
+        });
       }
       const result = await this.deps.orchestrator.request('voice.stop', { sessionId });
       this.deps.post({ type: 'settings.voiceTest', result });

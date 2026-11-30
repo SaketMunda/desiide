@@ -102,9 +102,17 @@ export function readDesiideConfig(raw: RawDesiideSettings, redactSalt?: string):
 function readVoice(
   raw: RawDesiideSettings,
   problems: string[],
-): { speechModels: SpeechModelConfig[]; roles: Pick<RolesConfig, 'transcribe' | 'speak'>; voice: VoiceConfig } {
+): {
+  speechModels: SpeechModelConfig[];
+  roles: Pick<RolesConfig, 'transcribe' | 'speak'>;
+  voice: VoiceConfig;
+} {
   const speechModels: SpeechModelConfig[] = [];
-  if (raw.speechModels !== undefined && raw.speechModels !== null && !Array.isArray(raw.speechModels)) {
+  if (
+    raw.speechModels !== undefined &&
+    raw.speechModels !== null &&
+    !Array.isArray(raw.speechModels)
+  ) {
     problems.push('desiide.speechModels must be an array');
   }
   for (const [i, entry] of (Array.isArray(raw.speechModels) ? raw.speechModels : []).entries()) {
@@ -121,7 +129,10 @@ function readVoice(
     if (model?.kind === role) roles[role] = id;
     else problems.push(`desiide.roles.${role} points to unknown ${role} model "${id}"`);
   }
-  const voiceRaw = (typeof raw.voice === 'object' && raw.voice !== null ? raw.voice : {}) as Record<string, unknown>;
+  const voiceRaw = (typeof raw.voice === 'object' && raw.voice !== null ? raw.voice : {}) as Record<
+    string,
+    unknown
+  >;
   const voice: Record<string, unknown> = {};
   for (const [key, schema] of Object.entries(VoiceConfig.shape)) {
     const value = voiceRaw[key];

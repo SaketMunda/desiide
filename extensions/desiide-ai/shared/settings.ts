@@ -18,7 +18,15 @@ import * as z from 'zod';
  * webview → host (`settings.setKey`), and the host only ever answers with `set` / `missing`.
  */
 
-export const SettingsSection = z.enum(['start', 'models', 'roles', 'voice', 'jev', 'gating', 'project']);
+export const SettingsSection = z.enum([
+  'start',
+  'models',
+  'roles',
+  'voice',
+  'jev',
+  'gating',
+  'project',
+]);
 export type SettingsSection = z.infer<typeof SettingsSection>;
 
 export const ProviderPresetId = z.enum(['anthropic', 'openai', 'openrouter', 'gemini', 'custom']);

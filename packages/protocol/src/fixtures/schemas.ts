@@ -515,17 +515,35 @@ export const schemaFixtures: Record<string, SchemaFixture> = {
   SpeechProvider: { valid: ['openai-compatible', 'deepgram'], invalid: ['whisper'] },
   SpeechKind: { valid: ['transcribe', 'speak'], invalid: ['listen'] },
   SpeechModelConfig: {
-    valid: [speechModel, { id: 'local-whisper', kind: 'transcribe', provider: 'openai-compatible', model: 'whisper-large-v3-turbo', baseUrl: 'http://localhost:8000/v1' }],
-    invalid: [{ ...speechModel, apiKey: 'raw-key' }, { ...speechModel, kind: 'listen' }],
+    valid: [
+      speechModel,
+      {
+        id: 'local-whisper',
+        kind: 'transcribe',
+        provider: 'openai-compatible',
+        model: 'whisper-large-v3-turbo',
+        baseUrl: 'http://localhost:8000/v1',
+      },
+    ],
+    invalid: [
+      { ...speechModel, apiKey: 'raw-key' },
+      { ...speechModel, kind: 'listen' },
+    ],
   },
   LanguageTag: { valid: ['en', 'en-IN', 'hi'], invalid: ['English', 'EN'] },
   VoiceConfig: {
-    valid: [{}, { language: 'en-IN', vocabulary: ['Desiide', 'Jev'], polish: false, mode: 'toggle' }],
+    valid: [
+      {},
+      { language: 'en-IN', vocabulary: ['Desiide', 'Jev'], polish: false, mode: 'toggle' },
+    ],
     invalid: [{ polishTimeoutMs: 50 }, { mode: 'always_on' }],
   },
   AudioFormat: {
     valid: [audioFormat],
-    invalid: [{ ...audioFormat, encoding: 'opus' }, { ...audioFormat, channels: 2 }],
+    invalid: [
+      { ...audioFormat, encoding: 'opus' },
+      { ...audioFormat, channels: 2 },
+    ],
   },
   VoiceVocabulary: {
     valid: [{}, { files: ['src/cart/total.ts'], symbols: ['cartTotal'] }],
@@ -533,18 +551,27 @@ export const schemaFixtures: Record<string, SchemaFixture> = {
   },
   AudioChunk: { valid: ['', 'AAECAw=='], invalid: ['not base64!'] },
   VoiceResult: {
-    valid: [voiceResult, { ...voiceResult, polished: false, polishSkipped: 'timeout', text: voiceResult.raw }],
+    valid: [
+      voiceResult,
+      { ...voiceResult, polished: false, polishSkipped: 'timeout', text: voiceResult.raw },
+    ],
     invalid: [{ ...voiceResult, polishSkipped: 'bored' }, { raw: 'x' }],
   },
   VoicePartial: { valid: [{ sessionId: 'v1', text: 'fix the' }], invalid: [{ text: 'x' }] },
   'voice.start.params': {
-    valid: [{ sessionId: 'v1', format: audioFormat }, { sessionId: 'v1', format: audioFormat, vocabulary: { files: ['src/a.ts'] } }],
+    valid: [
+      { sessionId: 'v1', format: audioFormat },
+      { sessionId: 'v1', format: audioFormat, vocabulary: { files: ['src/a.ts'] } },
+    ],
     invalid: [{ sessionId: 'v1' }, { sessionId: 'v1', format: audioFormat, extra: true }],
   },
   'voice.start.result': { valid: [{ ok: true }], invalid: [{}] },
   'voice.audio.params': {
     valid: [{ sessionId: 'v1', seq: 0, data: 'AAECAw==' }],
-    invalid: [{ sessionId: 'v1', seq: -1, data: 'AA==' }, { sessionId: 'v1', seq: 0, data: '%%' }],
+    invalid: [
+      { sessionId: 'v1', seq: -1, data: 'AA==' },
+      { sessionId: 'v1', seq: 0, data: '%%' },
+    ],
   },
   'voice.audio.result': { valid: [{ ok: true }], invalid: [{ ok: false }] },
   'voice.stop.params': { valid: [{ sessionId: 'v1' }], invalid: [{}] },

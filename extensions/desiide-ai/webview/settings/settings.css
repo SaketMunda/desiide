@@ -558,7 +558,9 @@ body:has(.ds-page) {
   font: inherit;
   text-align: left;
   cursor: pointer;
-  transition: border-color var(--desiide-motion-fast) ease, background var(--desiide-motion-fast) ease;
+  transition:
+    border-color var(--desiide-motion-fast) ease,
+    background var(--desiide-motion-fast) ease;
 }
 .ds-voice-preset:hover {
   border-color: color-mix(in srgb, var(--desiide-select) 50%, transparent);

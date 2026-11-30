@@ -47,10 +47,15 @@ export function createOpenAITranscriber(ctx: SpeechProviderContext): Transcriber
             if (pcm.byteLength === 0) return '';
             const wav = pcmToWav(pcm, options.format);
             const form = new FormData();
-            form.set('file', new Blob([wav as Uint8Array<ArrayBuffer>], { type: 'audio/wav' }), 'speech.wav');
+            form.set(
+              'file',
+              new Blob([wav as Uint8Array<ArrayBuffer>], { type: 'audio/wav' }),
+              'speech.wav',
+            );
             form.set('model', config.model);
             form.set('response_format', 'json');
-            if (options.language) form.set('language', options.language.split('-')[0] ?? options.language);
+            if (options.language)
+              form.set('language', options.language.split('-')[0] ?? options.language);
             const prompt = vocabularyPrompt(options.vocabulary);
             if (prompt) form.set('prompt', prompt);
             const key = await ctx.apiKey(combined);
@@ -65,9 +70,13 @@ export function createOpenAITranscriber(ctx: SpeechProviderContext): Transcriber
             );
             const parsed = TranscriptionResponse.safeParse(await res.json());
             if (!parsed.success) {
-              throw new ModelError('server', 'The transcription server returned an unexpected response', {
-                hint: 'Check that the server speaks the OpenAI /audio/transcriptions API.',
-              });
+              throw new ModelError(
+                'server',
+                'The transcription server returned an unexpected response',
+                {
+                  hint: 'Check that the server speaks the OpenAI /audio/transcriptions API.',
+                },
+              );
             }
             return parsed.data.text.trim();
           } catch (err) {

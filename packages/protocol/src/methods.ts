@@ -113,7 +113,11 @@ export const ClientMethods = {
   'config.update': { params: DesiideConfig, result: Ack },
   // --- Voice (ADR-024, VOX-1). One session per utterance; audio is never persisted. ---
   'voice.start': {
-    params: z.strictObject({ sessionId: Id, format: AudioFormat, vocabulary: VoiceVocabulary.prefault({}) }),
+    params: z.strictObject({
+      sessionId: Id,
+      format: AudioFormat,
+      vocabulary: VoiceVocabulary.prefault({}),
+    }),
     result: Ack,
   },
   /** One chunk of PCM, in order (`seq` from 0). */

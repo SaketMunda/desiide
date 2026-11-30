@@ -12,7 +12,14 @@ export const TAP_MS = 350;
 export type VoiceState =
   | { kind: 'idle' }
   | { kind: 'starting'; sessionId: string; startedAt: number; held: boolean }
-  | { kind: 'listening'; sessionId: string; startedAt: number; held: boolean; partial: string; level: number }
+  | {
+      kind: 'listening';
+      sessionId: string;
+      startedAt: number;
+      held: boolean;
+      partial: string;
+      level: number;
+    }
   | { kind: 'finishing'; sessionId: string; partial: string }
   | { kind: 'error'; message: string; hint?: string; action?: 'setup' | 'retry' };
 
@@ -28,7 +35,13 @@ export type VoiceEvent =
   /** Explicit stop (second tap, the stop button). */
   | { type: 'stop' }
   | { type: 'result'; sessionId: string }
-  | { type: 'error'; sessionId?: string | undefined; message: string; hint?: string | undefined; action?: 'setup' | 'retry' | undefined }
+  | {
+      type: 'error';
+      sessionId?: string | undefined;
+      message: string;
+      hint?: string | undefined;
+      action?: 'setup' | 'retry' | undefined;
+    }
   | { type: 'cancel' }
   | { type: 'dismiss' };
 
@@ -40,8 +53,14 @@ export const MIC_MESSAGES: Record<MicProblem, { message: string; hint?: string }
     message: "Desiide can't hear you: microphone access is off.",
     hint: 'On macOS: System Settings → Privacy & Security → Microphone → turn on Desiide.',
   },
-  no_device: { message: 'No microphone found.', hint: 'Plug one in, or pick an input in your system sound settings.' },
-  busy: { message: 'Your microphone is busy in another app.', hint: 'Close the other app, then try again.' },
+  no_device: {
+    message: 'No microphone found.',
+    hint: 'Plug one in, or pick an input in your system sound settings.',
+  },
+  busy: {
+    message: 'Your microphone is busy in another app.',
+    hint: 'Close the other app, then try again.',
+  },
   unsupported: {
     message: 'Voice needs the Desiide app.',
     hint: "In stock VS Code the extension can't reach the microphone yet.",
@@ -50,23 +69,42 @@ export const MIC_MESSAGES: Record<MicProblem, { message: string; hint?: string }
 };
 
 const sessionOf = (s: VoiceState): string | undefined =>
-  s.kind === 'starting' || s.kind === 'listening' || s.kind === 'finishing' ? s.sessionId : undefined;
+  s.kind === 'starting' || s.kind === 'listening' || s.kind === 'finishing'
+    ? s.sessionId
+    : undefined;
 
-export function voiceReducer(state: VoiceState, event: VoiceEvent): { state: VoiceState; effect: VoiceEffect } {
+export function voiceReducer(
+  state: VoiceState,
+  event: VoiceEvent,
+): { state: VoiceState; effect: VoiceEffect } {
   const same = (id: string) => sessionOf(state) === id;
   switch (event.type) {
     case 'begin':
-      if (state.kind === 'starting' || state.kind === 'listening' || state.kind === 'finishing') return { state, effect: 'none' };
-      return { state: { kind: 'starting', sessionId: event.sessionId, startedAt: event.now, held: event.held }, effect: 'none' };
+      if (state.kind === 'starting' || state.kind === 'listening' || state.kind === 'finishing')
+        return { state, effect: 'none' };
+      return {
+        state: {
+          kind: 'starting',
+          sessionId: event.sessionId,
+          startedAt: event.now,
+          held: event.held,
+        },
+        effect: 'none',
+      };
     case 'mic_ready':
       if (state.kind !== 'starting' || !same(event.sessionId)) return { state, effect: 'none' };
       return { state: { ...state, kind: 'listening', partial: '', level: 0 }, effect: 'none' };
     case 'mic_failed': {
       const m = MIC_MESSAGES[event.problem];
-      return { state: { kind: 'error', ...m, action: 'retry' }, effect: sessionOf(state) ? 'abort' : 'none' };
+      return {
+        state: { kind: 'error', ...m, action: 'retry' },
+        effect: sessionOf(state) ? 'abort' : 'none',
+      };
     }
     case 'level':
-      return state.kind === 'listening' ? { state: { ...state, level: event.value }, effect: 'none' } : { state, effect: 'none' };
+      return state.kind === 'listening'
+        ? { state: { ...state, level: event.value }, effect: 'none' }
+        : { state, effect: 'none' };
     case 'partial':
       if ((state.kind === 'listening' || state.kind === 'finishing') && same(event.sessionId)) {
         return { state: { ...state, partial: event.text }, effect: 'none' };
@@ -76,16 +114,20 @@ export function voiceReducer(state: VoiceState, event: VoiceEvent): { state: Voi
       if (state.kind !== 'listening' && state.kind !== 'starting') return { state, effect: 'none' };
       if (!state.held) return { state, effect: 'none' };
       // A quick tap: keep listening, hands-free, until the next press.
-      if (event.now - state.startedAt < TAP_MS) return { state: { ...state, held: false }, effect: 'none' };
+      if (event.now - state.startedAt < TAP_MS)
+        return { state: { ...state, held: false }, effect: 'none' };
       return finish(state);
     }
     case 'stop':
       if (state.kind !== 'listening' && state.kind !== 'starting') return { state, effect: 'none' };
       return finish(state);
     case 'result':
-      return same(event.sessionId) ? { state: { kind: 'idle' }, effect: 'none' } : { state, effect: 'none' };
+      return same(event.sessionId)
+        ? { state: { kind: 'idle' }, effect: 'none' }
+        : { state, effect: 'none' };
     case 'error':
-      if (event.sessionId !== undefined && sessionOf(state) !== undefined && !same(event.sessionId)) return { state, effect: 'none' };
+      if (event.sessionId !== undefined && sessionOf(state) !== undefined && !same(event.sessionId))
+        return { state, effect: 'none' };
       return {
         state: {
           kind: 'error',
@@ -98,13 +140,22 @@ export function voiceReducer(state: VoiceState, event: VoiceEvent): { state: Voi
     case 'cancel':
       return { state: { kind: 'idle' }, effect: sessionOf(state) ? 'abort' : 'none' };
     case 'dismiss':
-      return state.kind === 'error' ? { state: { kind: 'idle' }, effect: 'none' } : { state, effect: 'none' };
+      return state.kind === 'error'
+        ? { state: { kind: 'idle' }, effect: 'none' }
+        : { state, effect: 'none' };
   }
 }
 
-function finish(state: Extract<VoiceState, { kind: 'starting' | 'listening' }>): { state: VoiceState; effect: VoiceEffect } {
+function finish(state: Extract<VoiceState, { kind: 'starting' | 'listening' }>): {
+  state: VoiceState;
+  effect: VoiceEffect;
+} {
   return {
-    state: { kind: 'finishing', sessionId: state.sessionId, partial: state.kind === 'listening' ? state.partial : '' },
+    state: {
+      kind: 'finishing',
+      sessionId: state.sessionId,
+      partial: state.kind === 'listening' ? state.partial : '',
+    },
     effect: 'finish',
   };
 }

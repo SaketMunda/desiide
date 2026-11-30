@@ -29,10 +29,19 @@ export type VoiceSetup = z.infer<typeof VoiceSetup>;
 
 export const VoiceToHost = [
   z.strictObject({ type: z.literal('voice.start'), sessionId: Id }),
-  z.strictObject({ type: z.literal('voice.audio'), sessionId: Id, seq: z.int().nonnegative(), data: AudioChunk }),
+  z.strictObject({
+    type: z.literal('voice.audio'),
+    sessionId: Id,
+    seq: z.int().nonnegative(),
+    data: AudioChunk,
+  }),
   z.strictObject({ type: z.literal('voice.stop'), sessionId: Id }),
   z.strictObject({ type: z.literal('voice.cancel'), sessionId: Id }),
-  z.strictObject({ type: z.literal('voice.micProblem'), problem: MicProblem, detail: z.string().max(300).optional() }),
+  z.strictObject({
+    type: z.literal('voice.micProblem'),
+    problem: MicProblem,
+    detail: z.string().max(300).optional(),
+  }),
 ] as const;
 
 export const VoiceToWebview = [

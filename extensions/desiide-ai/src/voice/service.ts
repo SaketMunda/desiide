@@ -72,7 +72,8 @@ export function voiceError(err: unknown): { message: string; hint?: string; setu
   const e = (typeof err === 'object' && err !== null ? err : {}) as RpcErrorShape;
   const message = typeof e.message === 'string' && e.message ? e.message : String(err);
   const hint = typeof e.data?.hint === 'string' ? e.data.hint : undefined;
-  const setup = (hint ?? '').includes('Settings → Voice') || /speech-to-text model|voice model/i.test(message);
+  const setup =
+    (hint ?? '').includes('Settings → Voice') || /speech-to-text model|voice model/i.test(message);
   return { message, ...(hint ? { hint } : {}), setup };
 }
 
@@ -113,7 +114,9 @@ export class VoiceService {
     if (!s || s.failed) return;
     s.chain = s.chain.then(async () => {
       if (s.failed) return;
-      await this.deps.rpc.audio({ sessionId, seq, data }).catch((err: unknown) => this.fail(sessionId, err));
+      await this.deps.rpc
+        .audio({ sessionId, seq, data })
+        .catch((err: unknown) => this.fail(sessionId, err));
     });
   }
 

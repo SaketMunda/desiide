@@ -111,7 +111,11 @@ export function createDeepgramTranscriber(ctx: SpeechProviderContext): Transcrib
         }
         if (aborted) return markClosed();
         if (!key) {
-          fail(new ModelError('auth', `Speech model "${config.id}" has no API key`, { hint: 'Add your Deepgram key in Settings → Voice.' }));
+          fail(
+            new ModelError('auth', `Speech model "${config.id}" has no API key`, {
+              hint: 'Add your Deepgram key in Settings → Voice.',
+            }),
+          );
           return markClosed();
         }
         const url = deepgramListenUrl(baseUrl, config.model, {
@@ -157,7 +161,15 @@ export function createDeepgramTranscriber(ctx: SpeechProviderContext): Transcrib
           }
           const e = ErrorMessage.safeParse(json);
           if (e.success) {
-            fail(new ModelError('server', redact(`Deepgram: ${e.data.description ?? e.data.message ?? 'error'}`, ctx.secrets())));
+            fail(
+              new ModelError(
+                'server',
+                redact(
+                  `Deepgram: ${e.data.description ?? e.data.message ?? 'error'}`,
+                  ctx.secrets(),
+                ),
+              ),
+            );
           }
         });
         ws.addEventListener('error', () => {
@@ -171,9 +183,17 @@ export function createDeepgramTranscriber(ctx: SpeechProviderContext): Transcrib
         });
         ws.addEventListener('close', (event) => {
           if (event.code === 1008 || event.code === 4001) {
-            fail(new ModelError('auth', 'Deepgram rejected the API key', { hint: 'Check the Deepgram key in Settings → Voice.' }));
+            fail(
+              new ModelError('auth', 'Deepgram rejected the API key', {
+                hint: 'Check the Deepgram key in Settings → Voice.',
+              }),
+            );
           } else if (!opened) {
-            fail(new ModelError('network', `Couldn't connect to Deepgram for "${config.id}"`, { hint: 'Check your internet connection and the Deepgram key in Settings → Voice.' }));
+            fail(
+              new ModelError('network', `Couldn't connect to Deepgram for "${config.id}"`, {
+                hint: 'Check your internet connection and the Deepgram key in Settings → Voice.',
+              }),
+            );
           }
           markClosed();
         });
@@ -201,7 +221,8 @@ export function createDeepgramTranscriber(ctx: SpeechProviderContext): Transcrib
         async finish(signal) {
           if (aborted) throw new ModelError('cancelled', 'Dictation cancelled');
           finishing = true;
-          if (socket && socket.readyState === WS_OPEN) socket.send(JSON.stringify({ type: 'CloseStream' }));
+          if (socket && socket.readyState === WS_OPEN)
+            socket.send(JSON.stringify({ type: 'CloseStream' }));
           if (!closed) {
             await new Promise<void>((resolve, reject) => {
               const timer = setTimeout(() => {

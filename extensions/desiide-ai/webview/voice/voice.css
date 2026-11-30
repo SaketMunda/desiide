@@ -13,14 +13,22 @@
   border-radius: var(--desiide-radius);
   border: 1px solid color-mix(in srgb, var(--desiide-state-needs) 45%, transparent);
   background:
-    radial-gradient(140% 160% at 0% 0%, color-mix(in srgb, var(--desiide-state-needs) 10%, transparent), transparent 65%),
+    radial-gradient(
+      140% 160% at 0% 0%,
+      color-mix(in srgb, var(--desiide-state-needs) 10%, transparent),
+      transparent 65%
+    ),
     var(--desiide-surface);
   animation: dz-voice-in var(--desiide-motion-base) cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .dz-voice--finishing {
   border-color: color-mix(in srgb, var(--desiide-state-decision) 45%, transparent);
   background:
-    radial-gradient(140% 160% at 0% 0%, color-mix(in srgb, var(--desiide-state-decision) 10%, transparent), transparent 65%),
+    radial-gradient(
+      140% 160% at 0% 0%,
+      color-mix(in srgb, var(--desiide-state-decision) 10%, transparent),
+      transparent 65%
+    ),
     var(--desiide-surface);
 }
 .dz-voice--error {
@@ -103,7 +111,12 @@
   overflow-wrap: anywhere;
 }
 .dz-voice__shimmer {
-  background: linear-gradient(90deg, var(--desiide-fg-muted) 0%, var(--desiide-fg-strong) 50%, var(--desiide-fg-muted) 100%);
+  background: linear-gradient(
+    90deg,
+    var(--desiide-fg-muted) 0%,
+    var(--desiide-fg-strong) 50%,
+    var(--desiide-fg-muted) 100%
+  );
   background-size: 200% 100%;
   -webkit-background-clip: text;
   background-clip: text;

@@ -90,7 +90,11 @@ export function SettingsPage() {
             {section === 'models' && <ModelsSection s={s} store={store} />}
             {section === 'roles' && <RolesSection s={s} />}
             {section === 'voice' && (
-              <VoiceSection s={s} test={store.voiceTest} setTest={(voiceTest) => update({ voiceTest })} />
+              <VoiceSection
+                s={s}
+                test={store.voiceTest}
+                setTest={(voiceTest) => update({ voiceTest })}
+              />
             )}
             {section === 'jev' && <JevSection s={s} store={store} update={update} />}
             {section === 'gating' && <GatingSection s={s} />}
@@ -289,7 +293,11 @@ function StartSection({
             Typing is slow. Hold <kbd>{s.voice.hotkey}</kbd>, say what you want, let go. Pick a
             speech-to-text service and say hello.
           </p>
-          <Button variant={p.voiceOn ? 'ghost' : 'secondary'} icon="mic" onClick={() => go('voice')}>
+          <Button
+            variant={p.voiceOn ? 'ghost' : 'secondary'}
+            icon="mic"
+            onClick={() => go('voice')}
+          >
             {p.voiceOn ? 'Voice settings' : 'Set up voice'}
           </Button>
         </Step>

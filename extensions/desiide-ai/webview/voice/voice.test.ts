@@ -22,7 +22,12 @@ describe('pcm', () => {
   it('converts to little-endian int16 and clips', () => {
     const bytes = floatTo16(Float32Array.from([0, 1, -1, 2]));
     const v = new DataView(bytes.buffer);
-    expect([v.getInt16(0, true), v.getInt16(2, true), v.getInt16(4, true), v.getInt16(6, true)]).toEqual([0, 32767, -32768, 32767]);
+    expect([
+      v.getInt16(0, true),
+      v.getInt16(2, true),
+      v.getInt16(4, true),
+      v.getInt16(6, true),
+    ]).toEqual([0, 32767, -32768, 32767]);
   });
 
   it('base64 round-trips', () => {
@@ -84,7 +89,10 @@ describe('voice state machine', () => {
     expect(tapped.state).toMatchObject({ kind: 'listening', held: false });
     expect(tapped.effects).toEqual([]);
     expect(run([{ type: 'release', now: 9_000 }], tapped.state).effects).toEqual([]);
-    expect(run([{ type: 'stop' }], tapped.state)).toMatchObject({ state: { kind: 'finishing' }, effects: ['finish'] });
+    expect(run([{ type: 'stop' }], tapped.state)).toMatchObject({
+      state: { kind: 'finishing' },
+      effects: ['finish'],
+    });
   });
 
   it('a denied mic shows the kind message and aborts the session', () => {
@@ -92,7 +100,11 @@ describe('voice state machine', () => {
       { type: 'begin', sessionId: 's1', now: 0, held: true },
       { type: 'mic_failed', problem: 'denied' },
     ]);
-    expect(state).toMatchObject({ kind: 'error', message: "Desiide can't hear you: microphone access is off.", action: 'retry' });
+    expect(state).toMatchObject({
+      kind: 'error',
+      message: "Desiide can't hear you: microphone access is off.",
+      action: 'retry',
+    });
     expect(effects).toEqual(['abort']);
     expect(run([{ type: 'dismiss' }], state).state).toEqual({ kind: 'idle' });
   });
@@ -102,9 +114,13 @@ describe('voice state machine', () => {
       { type: 'begin', sessionId: 's2', now: 0, held: false },
       { type: 'mic_ready', sessionId: 's2' },
     ]).state;
-    expect(run([{ type: 'partial', sessionId: 's1', text: 'old' }], listening).state).toBe(listening);
+    expect(run([{ type: 'partial', sessionId: 's1', text: 'old' }], listening).state).toBe(
+      listening,
+    );
     expect(run([{ type: 'result', sessionId: 's1' }], listening).state).toBe(listening);
-    expect(run([{ type: 'error', sessionId: 's1', message: 'x' }], listening).state).toBe(listening);
+    expect(run([{ type: 'error', sessionId: 's1', message: 'x' }], listening).state).toBe(
+      listening,
+    );
     expect(run([{ type: 'mic_ready', sessionId: 's1' }], listening).state).toBe(listening);
   });
 
@@ -113,21 +129,37 @@ describe('voice state machine', () => {
       { type: 'begin', sessionId: 's1', now: 0, held: false },
       { type: 'mic_ready', sessionId: 's1' },
     ]).state;
-    expect(run([{ type: 'begin', sessionId: 's9', now: 5, held: true }], listening).state).toBe(listening);
-    expect(run([{ type: 'cancel' }], listening)).toEqual({ state: { kind: 'idle' }, effects: ['abort'] });
+    expect(run([{ type: 'begin', sessionId: 's9', now: 5, held: true }], listening).state).toBe(
+      listening,
+    );
+    expect(run([{ type: 'cancel' }], listening)).toEqual({
+      state: { kind: 'idle' },
+      effects: ['abort'],
+    });
   });
 
   it('a setup error carries its action', () => {
-    expect(run([{ type: 'error', message: 'No speech-to-text model is set up', action: 'setup' }]).state).toMatchObject({ kind: 'error', action: 'setup' });
+    expect(
+      run([{ type: 'error', message: 'No speech-to-text model is set up', action: 'setup' }]).state,
+    ).toMatchObject({ kind: 'error', action: 'setup' });
   });
 });
 
 describe('insertDictation', () => {
   it('inserts at the caret with spaces where words meet', () => {
-    expect(insertDictation('', { start: 0, end: 0 }, ' Fix the total. ')).toEqual({ text: 'Fix the total.', caret: 14 });
-    expect(insertDictation('Please', { start: 6, end: 6 }, 'fix it')).toEqual({ text: 'Please fix it', caret: 13 });
+    expect(insertDictation('', { start: 0, end: 0 }, ' Fix the total. ')).toEqual({
+      text: 'Fix the total.',
+      caret: 14,
+    });
+    expect(insertDictation('Please', { start: 6, end: 6 }, 'fix it')).toEqual({
+      text: 'Please fix it',
+      caret: 13,
+    });
     expect(insertDictation('ab', { start: 1, end: 1 }, 'X')).toEqual({ text: 'a X b', caret: 3 });
-    expect(insertDictation('keep old text', { start: 5, end: 8 }, 'new')).toEqual({ text: 'keep new text', caret: 8 });
+    expect(insertDictation('keep old text', { start: 5, end: 8 }, 'new')).toEqual({
+      text: 'keep new text',
+      caret: 8,
+    });
     expect(insertDictation('same', { start: 4, end: 4 }, '  ')).toEqual({ text: 'same', caret: 4 });
   });
 });

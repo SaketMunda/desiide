@@ -46,7 +46,8 @@ startOrchestrator({
     registerVoiceHandlers(host, {
       speech,
       config: () => settings,
-      polishModel: () => (settings.roles.polish ? models.get(settings.roles.polish) : models.forRole('cheap')),
+      polishModel: () =>
+        settings.roles.polish ? models.get(settings.roles.polish) : models.forRole('cheap'),
       logger: logger.child({ component: 'voice' }),
     });
     registerConfigUpdate(host, [

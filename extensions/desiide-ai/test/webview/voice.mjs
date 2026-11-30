@@ -20,7 +20,12 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const shots = join(root, '.screenshots');
 const origin = 'https://desiide-webview.test';
 const nonce = 'dGVzdC1ub25jZQ==';
-const types = { '.js': 'text/javascript', '.css': 'text/css', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
+const types = {
+  '.js': 'text/javascript',
+  '.css': 'text/css',
+  '.ttf': 'font/ttf',
+  '.woff2': 'font/woff2',
+};
 const csp = [
   "default-src 'none'",
   `img-src ${origin} data:`,
@@ -29,7 +34,13 @@ const csp = [
   `script-src 'nonce-${nonce}' 'strict-dynamic'`,
 ].join('; ');
 
-const SETUP = { ready: true, mode: 'hold', sendOnRelease: false, hotkey: '⌥Space', streaming: true };
+const SETUP = {
+  ready: true,
+  mode: 'hold',
+  sendOnRelease: false,
+  hotkey: '⌥Space',
+  streaming: true,
+};
 const RESULT = {
   raw: 'um so fix the uh cart total rounding in total dot ts',
   text: 'Fix the cart total rounding in @src/cart/total.ts.',
@@ -37,9 +48,18 @@ const RESULT = {
   timings: { transcribeMs: 280, polishMs: 410, totalMs: 690 },
   models: { transcribe: 'deepgram-nova', polish: 'groq-fast' },
 };
-const CHIP = { ref: { type: 'file', path: 'src/cart/total.ts' }, label: 'total.ts', detail: 'src/cart/total.ts', chars: 1200 };
+const CHIP = {
+  ref: { type: 'file', path: 'src/cart/total.ts' },
+  label: 'total.ts',
+  detail: 'src/cart/total.ts',
+  chars: 1200,
+};
 
-async function openPanel(browser, theme, { setup = SETUP, reducedMotion = false, grantMic = true, view = 'panel', settingsState } = {}) {
+async function openPanel(
+  browser,
+  theme,
+  { setup = SETUP, reducedMotion = false, grantMic = true, view = 'panel', settingsState } = {},
+) {
   const t = themeByName(theme);
   const context = await browser.newContext({
     viewport: { width: 400, height: 700 },
@@ -67,46 +87,59 @@ async function openPanel(browser, theme, { setup = SETUP, reducedMotion = false,
 <script type="module" nonce="${nonce}" src="/dist/webview/main.js"></script></body></html>`,
       });
     }
-    if (url.pathname === '/colors.css') return route.fulfill({ contentType: 'text/css', body: cssVars(colorsFor(t)) });
+    if (url.pathname === '/colors.css')
+      return route.fulfill({ contentType: 'text/css', body: cssVars(colorsFor(t)) });
     const file = join(root, url.pathname);
-    return route.fulfill({ contentType: types[extname(file)] ?? 'application/octet-stream', body: readFileSync(file) });
-  });
-  await page.addInitScript(({ setup, view, settingsState }) => {
-    const reply = (m) => setTimeout(() => window.postMessage(m, '*'));
-    let saved;
-    window.__posted = [];
-    window.acquireVsCodeApi = () => ({
-      postMessage: (m) => {
-        window.__posted.push(m);
-        if (m.type === 'settings.ready') {
-          reply({ type: 'settings.state', state: settingsState });
-          reply({ type: 'settings.show', section: 'voice' });
-        }
-        if (m.type === 'ready' && view === 'settings') {
-          reply({ type: 'init', view, devMode: false, showcase: false });
-        } else if (m.type === 'ready') {
-          reply({ type: 'init', view: 'panel', devMode: false, showcase: false });
-          reply({ type: 'prompt.restore', draft: { text: 'Please', chips: [] }, history: [] });
-          reply({
-            type: 'prompt.config',
-            config: { hasModels: true, workflows: [{ option: 'local-single', enabled: true, hidden: false }], defaultPreference: 'balance', mock: false },
-          });
-          reply({ type: 'prompt.tasks', active: [] });
-          reply({ type: 'tasks.snapshot', tasks: [] });
-          reply({ type: 'voice.setup', setup });
-        }
-      },
-      getState: () => saved,
-      setState: (s) => (saved = s),
+    return route.fulfill({
+      contentType: types[extname(file)] ?? 'application/octet-stream',
+      body: readFileSync(file),
     });
-    window.__send = (m) => window.postMessage(m, '*');
-  }, { setup, view, settingsState });
+  });
+  await page.addInitScript(
+    ({ setup, view, settingsState }) => {
+      const reply = (m) => setTimeout(() => window.postMessage(m, '*'));
+      let saved;
+      window.__posted = [];
+      window.acquireVsCodeApi = () => ({
+        postMessage: (m) => {
+          window.__posted.push(m);
+          if (m.type === 'settings.ready') {
+            reply({ type: 'settings.state', state: settingsState });
+            reply({ type: 'settings.show', section: 'voice' });
+          }
+          if (m.type === 'ready' && view === 'settings') {
+            reply({ type: 'init', view, devMode: false, showcase: false });
+          } else if (m.type === 'ready') {
+            reply({ type: 'init', view: 'panel', devMode: false, showcase: false });
+            reply({ type: 'prompt.restore', draft: { text: 'Please', chips: [] }, history: [] });
+            reply({
+              type: 'prompt.config',
+              config: {
+                hasModels: true,
+                workflows: [{ option: 'local-single', enabled: true, hidden: false }],
+                defaultPreference: 'balance',
+                mock: false,
+              },
+            });
+            reply({ type: 'prompt.tasks', active: [] });
+            reply({ type: 'tasks.snapshot', tasks: [] });
+            reply({ type: 'voice.setup', setup });
+          }
+        },
+        getState: () => saved,
+        setState: (s) => (saved = s),
+      });
+      window.__send = (m) => window.postMessage(m, '*');
+    },
+    { setup, view, settingsState },
+  );
   await page.goto(`${origin}/index.html`);
   await page.waitForSelector(view === 'settings' ? '.ds-voice-presets' : '.dz-mic');
   return { page, context, requests, violations };
 }
 
-const posted = (page, type) => page.evaluate((t) => window.__posted.filter((m) => m.type === t), type);
+const posted = (page, type) =>
+  page.evaluate((t) => window.__posted.filter((m) => m.type === t), type);
 const sessionOf = async (page) => (await posted(page, 'voice.start'))[0]?.sessionId;
 
 const THEMES = ['desiide-midnight', 'desiide-daylight', 'high-contrast'];
@@ -124,18 +157,35 @@ try {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.waitForSelector('.dz-voice--live .dz-voice__wave');
-    await page.waitForFunction(() => window.__posted.filter((m) => m.type === 'voice.audio').length >= 5);
+    await page.waitForFunction(
+      () => window.__posted.filter((m) => m.type === 'voice.audio').length >= 5,
+    );
     const sessionId = await sessionOf(page);
     assert.ok(sessionId, 'voice.start posted');
     const chunks = await posted(page, 'voice.audio');
-    assert.deepEqual(chunks.map((c) => c.seq), chunks.map((_, i) => i), 'chunks in order from 0');
+    assert.deepEqual(
+      chunks.map((c) => c.seq),
+      chunks.map((_, i) => i),
+      'chunks in order from 0',
+    );
     assert.ok(chunks.every((c) => c.sessionId === sessionId));
     // ~100 ms of 16 kHz 16-bit mono = 3200 bytes = 4268 base64 chars.
     const sizes = chunks.slice(0, -1).map((c) => atob(c.data).length);
-    assert.ok(sizes.every((n) => n === 3200), `chunk sizes ${sizes}`);
+    assert.ok(
+      sizes.every((n) => n === 3200),
+      `chunk sizes ${sizes}`,
+    );
     assert.equal(await mic.getAttribute('aria-pressed'), 'true');
     // A partial from a streaming transcriber.
-    await page.evaluate((id) => window.__send({ type: 'voice.partial', sessionId: id, text: 'fix the cart total rounding' }), sessionId);
+    await page.evaluate(
+      (id) =>
+        window.__send({
+          type: 'voice.partial',
+          sessionId: id,
+          text: 'fix the cart total rounding',
+        }),
+      sessionId,
+    );
     await page.waitForSelector('text=fix the cart total rounding');
     await page.screenshot({ path: join(shots, `voice-${theme}-listening.png`) });
 
@@ -149,11 +199,20 @@ try {
     // The result lands at the caret (after the restored "Please"), the file becomes a chip.
     await page.evaluate(
       ({ id, result, chip }) =>
-        window.__send({ type: 'voice.result', sessionId: id, result, chips: [chip], text: 'fix the cart total rounding in total.ts.' }),
+        window.__send({
+          type: 'voice.result',
+          sessionId: id,
+          result,
+          chips: [chip],
+          text: 'fix the cart total rounding in total.ts.',
+        }),
       { id: sessionId, result: RESULT, chip: CHIP },
     );
     await page.waitForSelector('.dz-voice', { state: 'detached' });
-    assert.equal(await page.inputValue('#desiide-prompt'), 'Please fix the cart total rounding in total.ts.');
+    assert.equal(
+      await page.inputValue('#desiide-prompt'),
+      'Please fix the cart total rounding in total.ts.',
+    );
     assert.ok(await page.$('.desiide-prompt__chip >> text=total.ts'));
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'desiide-prompt');
     await page.screenshot({ path: join(shots, `voice-${theme}-landed.png`) });
@@ -164,9 +223,19 @@ try {
     await page.keyboard.press('Escape');
     await page.waitForSelector('.dz-voice', { state: 'detached' });
     const cancelled = (await posted(page, 'voice.start')).at(-1).sessionId;
-    assert.deepEqual((await posted(page, 'voice.cancel')).at(-1), { type: 'voice.cancel', sessionId: cancelled });
+    assert.deepEqual((await posted(page, 'voice.cancel')).at(-1), {
+      type: 'voice.cancel',
+      sessionId: cancelled,
+    });
     await page.evaluate(
-      ({ id, result }) => window.__send({ type: 'voice.result', sessionId: id, result, chips: [], text: 'SHOULD NOT LAND' }),
+      ({ id, result }) =>
+        window.__send({
+          type: 'voice.result',
+          sessionId: id,
+          result,
+          chips: [],
+          text: 'SHOULD NOT LAND',
+        }),
       { id: cancelled, result: RESULT },
     );
     await page.waitForTimeout(100);
@@ -182,8 +251,21 @@ try {
     assert.ok(await page.$('.dz-voice--live'), 'still listening while repeats arrive');
     await page.waitForSelector('.dz-voice--finishing', { timeout: 2000 });
     const held = (await posted(page, 'voice.start')).at(-1).sessionId;
-    assert.deepEqual((await posted(page, 'voice.stop')).at(-1), { type: 'voice.stop', sessionId: held });
-    await page.evaluate((id) => window.__send({ type: 'voice.error', sessionId: id, message: 'Deepgram rejected the API key', hint: 'Check the Deepgram key in Settings → Voice.', action: 'setup' }), held);
+    assert.deepEqual((await posted(page, 'voice.stop')).at(-1), {
+      type: 'voice.stop',
+      sessionId: held,
+    });
+    await page.evaluate(
+      (id) =>
+        window.__send({
+          type: 'voice.error',
+          sessionId: id,
+          message: 'Deepgram rejected the API key',
+          hint: 'Check the Deepgram key in Settings → Voice.',
+          action: 'setup',
+        }),
+      held,
+    );
     await page.waitForSelector('.dz-voice--error >> text=Set up voice');
     await page.screenshot({ path: join(shots, `voice-${theme}-error.png`) });
     await page.click('.dz-voice--error button:has-text("Set up voice")');
@@ -198,14 +280,19 @@ try {
     await page.waitForSelector('.dz-voice--finishing');
 
     assert.deepEqual(violations, [], `${theme}: no CSP violations`);
-    assert.ok(requests.every((u) => u.startsWith(origin)), `${theme}: no request left the webview`);
+    assert.ok(
+      requests.every((u) => u.startsWith(origin)),
+      `${theme}: no request left the webview`,
+    );
     await context.close();
     console.log(`ok ${theme}`);
   }
 
   // Not set up: the mic explains and offers setup.
   {
-    const { page, context } = await openPanel(browser, 'desiide-midnight', { setup: { ...SETUP, ready: false } });
+    const { page, context } = await openPanel(browser, 'desiide-midnight', {
+      setup: { ...SETUP, ready: false },
+    });
     await page.click('.dz-mic');
     await page.waitForSelector(".dz-voice--error >> text=Voice isn't set up yet.");
     assert.deepEqual(await posted(page, 'voice.start'), []);
@@ -216,10 +303,13 @@ try {
   {
     const { page, context } = await openPanel(browser, 'desiide-midnight');
     await page.evaluate(() => {
-      navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException('Permission denied', 'NotAllowedError'));
+      navigator.mediaDevices.getUserMedia = () =>
+        Promise.reject(new DOMException('Permission denied', 'NotAllowedError'));
     });
     await page.evaluate(() => window.__send({ type: 'voice.hotkey' }));
-    await page.waitForSelector(".dz-voice--error >> text=Desiide can't hear you: microphone access is off.");
+    await page.waitForSelector(
+      ".dz-voice--error >> text=Desiide can't hear you: microphone access is off.",
+    );
     assert.match(await page.textContent('.dz-voice--error'), /Privacy & Security → Microphone/);
     assert.equal((await posted(page, 'voice.micProblem'))[0]?.problem, 'denied');
     assert.equal((await posted(page, 'voice.cancel')).length, 1);
@@ -237,7 +327,13 @@ try {
       project: { sensitiveGlobs: [], detected: {}, invalid: false },
       voice: {
         transcribe: {
-          config: { id: 'deepgram', kind: 'transcribe', provider: 'deepgram', model: 'nova-3', apiKey: 'secret:deepgram' },
+          config: {
+            id: 'deepgram',
+            kind: 'transcribe',
+            provider: 'deepgram',
+            model: 'nova-3',
+            apiKey: 'secret:deepgram',
+          },
           keyStatus: 'set',
           locality: 'cloud',
           host: 'api.deepgram.com',
@@ -250,7 +346,10 @@ try {
       },
       problems: [],
     };
-    const { page, context, violations } = await openPanel(browser, 'desiide-midnight', { view: 'settings', settingsState });
+    const { page, context, violations } = await openPanel(browser, 'desiide-midnight', {
+      view: 'settings',
+      settingsState,
+    });
     assert.ok(await page.$('.ds-voice-preset.is-on >> text=Deepgram'));
     assert.match(await page.textContent('.ds-voice-where'), /goes to Deepgram while you talk/);
     await page.click('.ds-voice-preset >> text=On this computer');
@@ -258,10 +357,17 @@ try {
     await page.click('.ds-voice-preset >> text=Deepgram');
     await page.click('button:has-text("Say something")');
     await page.waitForSelector('button:has-text("Listening…")');
-    await page.waitForFunction(() => window.__posted.some((m) => m.type === 'settings.testVoice'), null, { timeout: 8000 });
+    await page.waitForFunction(
+      () => window.__posted.some((m) => m.type === 'settings.testVoice'),
+      null,
+      { timeout: 8000 },
+    );
     const pcm = (await posted(page, 'settings.testVoice'))[0].pcm;
     const bytes = atob(pcm).length;
-    assert.ok(bytes > 3.5 * 32_000 && bytes <= 4.2 * 32_000, `~4 s of 16 kHz PCM, got ${bytes} bytes`);
+    assert.ok(
+      bytes > 3.5 * 32_000 && bytes <= 4.2 * 32_000,
+      `~4 s of 16 kHz PCM, got ${bytes} bytes`,
+    );
     await page.evaluate((result) => window.__send({ type: 'settings.voiceTest', result }), {
       ...RESULT,
       raw: 'um hello desiide so like fix the uh cart total',
@@ -275,12 +381,24 @@ try {
 
   // Send on release.
   {
-    const { page, context } = await openPanel(browser, 'desiide-midnight', { setup: { ...SETUP, sendOnRelease: true } });
+    const { page, context } = await openPanel(browser, 'desiide-midnight', {
+      setup: { ...SETUP, sendOnRelease: true },
+    });
     await page.evaluate(() => window.__send({ type: 'voice.hotkey' }));
     await page.waitForSelector('.dz-voice--live');
     await page.click('.dz-voice__stop');
     const id = await sessionOf(page);
-    await page.evaluate(({ id, result }) => window.__send({ type: 'voice.result', sessionId: id, result, chips: [], text: 'Fix the bug.' }), { id, result: RESULT });
+    await page.evaluate(
+      ({ id, result }) =>
+        window.__send({
+          type: 'voice.result',
+          sessionId: id,
+          result,
+          chips: [],
+          text: 'Fix the bug.',
+        }),
+      { id, result: RESULT },
+    );
     await page.waitForFunction(() => window.__posted.some((m) => m.type === 'prompt.submit'));
     assert.equal((await posted(page, 'prompt.submit'))[0].instruction, 'Please Fix the bug.');
     await context.close();

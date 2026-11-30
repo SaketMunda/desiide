@@ -27,16 +27,21 @@ export interface PolishVocabulary {
 }
 
 export function polishPrompt(raw: string, v: PolishVocabulary): string {
-  const line = (label: string, xs: readonly string[]) => (xs.length ? `${label}: ${xs.join(', ')}\n` : '');
+  const line = (label: string, xs: readonly string[]) =>
+    xs.length ? `${label}: ${xs.join(', ')}\n` : '';
   return `Vocabulary (names only)\n${line('Files', v.files)}${line('Symbols', v.symbols)}${line('Words', v.words)}\nTranscript:\n<<<\n${raw}\n>>>`;
 }
 
-const PREAMBLE = /^(?:here(?:'s| is) (?:the )?(?:cleaned|polished|corrected)[^:\n]*:\s*|cleaned text:\s*)/i;
+const PREAMBLE =
+  /^(?:here(?:'s| is) (?:the )?(?:cleaned|polished|corrected)[^:\n]*:\s*|cleaned text:\s*)/i;
 
 /** Strips wrappers models add despite the instructions. */
 export function cleanOutput(text: string): string {
   let t = text.trim();
-  t = t.replace(/^```[a-z]*\n?/i, '').replace(/\n?```$/, '').trim();
+  t = t
+    .replace(/^```[a-z]*\n?/i, '')
+    .replace(/\n?```$/, '')
+    .trim();
   t = t.replace(PREAMBLE, '').trim();
   if (t.length >= 2 && /^["“'].*["”']$/s.test(t)) t = t.slice(1, -1).trim();
   return t.replace(/^<<<\s*|\s*>>>$/g, '').trim();

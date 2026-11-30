@@ -37,7 +37,15 @@ export interface VoiceStripProps {
  * words as they come (streaming transcribers), then "Tidying up…" while the polish runs. Errors are
  * kind and say what to do. Sits above the input; the input itself stays the person's.
  */
-export function VoiceStrip({ state, setup, onStop, onCancel, onDismiss, onRetry, onSetup }: VoiceStripProps) {
+export function VoiceStrip({
+  state,
+  setup,
+  onStop,
+  onCancel,
+  onDismiss,
+  onRetry,
+  onSetup,
+}: VoiceStripProps) {
   const listening = state.kind === 'listening';
   const levels = useLevels(listening ? state.level : 0, listening);
 
@@ -73,7 +81,11 @@ export function VoiceStrip({ state, setup, onStop, onCancel, onDismiss, onRetry,
   const partial = state.kind === 'listening' || state.kind === 'finishing' ? state.partial : '';
   const held = (state.kind === 'listening' || state.kind === 'starting') && state.held;
   return (
-    <div class={`dz-voice${finishing ? ' dz-voice--finishing' : ' dz-voice--live'}`} role="status" aria-live="polite">
+    <div
+      class={`dz-voice${finishing ? ' dz-voice--finishing' : ' dz-voice--live'}`}
+      role="status"
+      aria-live="polite"
+    >
       <span class="dz-voice__orb" aria-hidden="true">
         <Codicon name="mic-filled" />
       </span>
@@ -85,7 +97,11 @@ export function VoiceStrip({ state, setup, onStop, onCancel, onDismiss, onRetry,
         ) : (
           <div class="dz-voice__wave" aria-hidden="true">
             {levels.map((l, i) => (
-              <span key={i} class="dz-voice__bar" style={{ transform: `scaleY(${(0.15 + l * 0.85).toFixed(3)})` }} />
+              <span
+                key={i}
+                class="dz-voice__bar"
+                style={{ transform: `scaleY(${(0.15 + l * 0.85).toFixed(3)})` }}
+              />
             ))}
           </div>
         )}
@@ -95,18 +111,33 @@ export function VoiceStrip({ state, setup, onStop, onCancel, onDismiss, onRetry,
           !finishing &&
           state.kind === 'listening' && (
             <p class="dz-voice__hint">
-              {setup.streaming ? 'Listening. Talk naturally, ' : "Listening. Talk naturally; your words appear when you're done, "}
-              {held ? `let go of ${setup.hotkey} to finish.` : `press ${setup.hotkey} or ■ to finish.`} Esc cancels.
+              {setup.streaming
+                ? 'Listening. Talk naturally, '
+                : "Listening. Talk naturally; your words appear when you're done, "}
+              {held
+                ? `let go of ${setup.hotkey} to finish.`
+                : `press ${setup.hotkey} or ■ to finish.`}{' '}
+              Esc cancels.
             </p>
           )
         )}
       </div>
       {!finishing && (
         <div class="dz-voice__actions">
-          <button type="button" class="dz-voice__stop" aria-label="Finish dictation" onClick={onStop}>
+          <button
+            type="button"
+            class="dz-voice__stop"
+            aria-label="Finish dictation"
+            onClick={onStop}
+          >
             <Codicon name="debug-stop" />
           </button>
-          <button type="button" class="dz-voice__x" aria-label="Cancel dictation" onClick={onCancel}>
+          <button
+            type="button"
+            class="dz-voice__x"
+            aria-label="Cancel dictation"
+            onClick={onCancel}
+          >
             <Codicon name="close" />
           </button>
         </div>

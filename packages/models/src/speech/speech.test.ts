@@ -11,7 +11,10 @@ const SENTINEL_KEY = 'sk-SENTINEL-voice-1234567890';
 const format = { encoding: 'pcm_s16le', sampleRate: 16_000, channels: 1 } as const;
 const pcm = (n: number) => new Uint8Array(n).fill(7);
 
-function ctx(config: SpeechModelConfig, extra: Partial<SpeechProviderContext> = {}): SpeechProviderContext {
+function ctx(
+  config: SpeechModelConfig,
+  extra: Partial<SpeechProviderContext> = {},
+): SpeechProviderContext {
   return {
     config,
     apiKey: () => Promise.resolve(SENTINEL_KEY),
@@ -35,8 +38,12 @@ describe('wav + vocabulary', () => {
   });
 
   it('dedupes, keeps order, and caps the prompt', () => {
-    expect(vocabularyPrompt(['cartTotal', ' cartTotal ', 'Desiide', ''])).toBe('cartTotal, Desiide');
-    expect(vocabularyPrompt(Array.from({ length: 500 }, (_, i) => `word${i}`)).length).toBeLessThanOrEqual(600);
+    expect(vocabularyPrompt(['cartTotal', ' cartTotal ', 'Desiide', ''])).toBe(
+      'cartTotal, Desiide',
+    );
+    expect(
+      vocabularyPrompt(Array.from({ length: 500 }, (_, i) => `word${i}`)).length,
+    ).toBeLessThanOrEqual(600);
   });
 });
 
@@ -56,7 +63,9 @@ describe('OpenAI-compatible transcriber', () => {
       ctx(config, {
         fetch: (url, init) => {
           calls.push({ url, init });
-          return Promise.resolve(new Response(JSON.stringify({ text: ' fix the cart total ' }), { status: 200 }));
+          return Promise.resolve(
+            new Response(JSON.stringify({ text: ' fix the cart total ' }), { status: 200 }),
+          );
         },
       }),
     );
@@ -67,7 +76,9 @@ describe('OpenAI-compatible transcriber', () => {
     expect(calls).toHaveLength(1);
     const call = calls[0];
     expect(call?.url).toBe('https://api.groq.com/openai/v1/audio/transcriptions');
-    expect((call?.init.headers as Record<string, string>)['authorization']).toBe(`Bearer ${SENTINEL_KEY}`);
+    expect((call?.init.headers as Record<string, string>)['authorization']).toBe(
+      `Bearer ${SENTINEL_KEY}`,
+    );
     const form = call?.init.body as FormData;
     expect(form.get('model')).toBe('whisper-large-v3-turbo');
     expect(form.get('language')).toBe('en');
@@ -80,7 +91,9 @@ describe('OpenAI-compatible transcriber', () => {
 
   it('an empty utterance makes no request', async () => {
     let called = false;
-    const t = createOpenAITranscriber(ctx(config, { fetch: () => ((called = true), Promise.reject(new Error('no'))) }));
+    const t = createOpenAITranscriber(
+      ctx(config, { fetch: () => ((called = true), Promise.reject(new Error('no'))) }),
+    );
     expect(await t.open({ format, vocabulary: [] }).finish(AbortSignal.timeout(1000))).toBe('');
     expect(called).toBe(false);
   });
@@ -88,7 +101,11 @@ describe('OpenAI-compatible transcriber', () => {
   it('a local server needs no key, and no authorization header is sent', async () => {
     let headers: Record<string, string> = {};
     const t = createOpenAITranscriber({
-      config: { ...config, baseUrl: 'http://localhost:8000/v1', apiKey: undefined } as SpeechModelConfig,
+      config: {
+        ...config,
+        baseUrl: 'http://localhost:8000/v1',
+        apiKey: undefined,
+      } as SpeechModelConfig,
       apiKey: () => Promise.resolve(undefined),
       secrets: () => [],
       fetch: (_u, init) => {
@@ -105,7 +122,8 @@ describe('OpenAI-compatible transcriber', () => {
   it('401 → auth, with the key redacted everywhere', async () => {
     const t = createOpenAITranscriber(
       ctx(config, {
-        fetch: () => Promise.resolve(new Response(`{"error":"bad key ${SENTINEL_KEY}"}`, { status: 401 })),
+        fetch: () =>
+          Promise.resolve(new Response(`{"error":"bad key ${SENTINEL_KEY}"}`, { status: 401 })),
       }),
     );
     const s = t.open({ format, vocabulary: [] });
@@ -117,14 +135,18 @@ describe('OpenAI-compatible transcriber', () => {
   });
 
   it('a malformed response is a server error with a hint', async () => {
-    const t = createOpenAITranscriber(ctx(config, { fetch: () => Promise.resolve(new Response('{"nope":1}', { status: 200 })) }));
+    const t = createOpenAITranscriber(
+      ctx(config, { fetch: () => Promise.resolve(new Response('{"nope":1}', { status: 200 })) }),
+    );
     const s = t.open({ format, vocabulary: [] });
     s.push(pcm(10));
     await expect(s.finish(AbortSignal.timeout(1000))).rejects.toMatchObject({ kind: 'server' });
   });
 
   it('abort drops the audio and cancels', async () => {
-    const t = createOpenAITranscriber(ctx(config, { fetch: () => Promise.reject(new Error('should not run')) }));
+    const t = createOpenAITranscriber(
+      ctx(config, { fetch: () => Promise.reject(new Error('should not run')) }),
+    );
     const s = t.open({ format, vocabulary: [] });
     s.push(pcm(10));
     s.abort();
@@ -132,7 +154,9 @@ describe('OpenAI-compatible transcriber', () => {
   });
 
   it('requires a baseUrl (no implicit endpoint)', () => {
-    expect(() => createOpenAITranscriber(ctx({ ...config, baseUrl: undefined } as SpeechModelConfig))).toThrow(/needs a baseUrl/);
+    expect(() =>
+      createOpenAITranscriber(ctx({ ...config, baseUrl: undefined } as SpeechModelConfig)),
+    ).toThrow(/needs a baseUrl/);
   });
 });
 
@@ -169,7 +193,11 @@ class FakeSocket implements WebSocketLike {
   }
   result(transcript: string, isFinal: boolean) {
     this.emit('message', {
-      data: JSON.stringify({ type: 'Results', is_final: isFinal, channel: { alternatives: [{ transcript, confidence: 0.9 }] } }),
+      data: JSON.stringify({
+        type: 'Results',
+        is_final: isFinal,
+        channel: { alternatives: [{ transcript, confidence: 0.9 }] },
+      }),
     });
   }
 }
@@ -177,7 +205,13 @@ class FakeSocket implements WebSocketLike {
 const tick = () => new Promise((r) => setTimeout(r, 0));
 
 describe('Deepgram transcriber (hand-written message fixtures from the documented live API)', () => {
-  const config: SpeechModelConfig = { id: 'dg', kind: 'transcribe', provider: 'deepgram', model: 'nova-3', apiKey: 'secret:deepgram' };
+  const config: SpeechModelConfig = {
+    id: 'dg',
+    kind: 'transcribe',
+    provider: 'deepgram',
+    model: 'nova-3',
+    apiKey: 'secret:deepgram',
+  };
 
   function setup() {
     const sockets: FakeSocket[] = [];
@@ -195,7 +229,11 @@ describe('Deepgram transcriber (hand-written message fixtures from the documente
 
   it('builds the listen URL with linear16, interim results and Nova-3 keyterms', () => {
     const url = new URL(
-      deepgramListenUrl('https://api.deepgram.com/v1', 'nova-3', { sampleRate: 16_000, language: 'en', vocabulary: ['cartTotal', 'cartTotal', 'Desiide'] }),
+      deepgramListenUrl('https://api.deepgram.com/v1', 'nova-3', {
+        sampleRate: 16_000,
+        language: 'en',
+        vocabulary: ['cartTotal', 'cartTotal', 'Desiide'],
+      }),
     );
     expect(url.protocol).toBe('wss:');
     expect(url.pathname).toBe('/v1/listen');
@@ -203,7 +241,12 @@ describe('Deepgram transcriber (hand-written message fixtures from the documente
     expect(url.searchParams.get('sample_rate')).toBe('16000');
     expect(url.searchParams.get('interim_results')).toBe('true');
     expect(url.searchParams.getAll('keyterm')).toEqual(['cartTotal', 'Desiide']);
-    const nova2 = new URL(deepgramListenUrl('https://api.deepgram.com/v1', 'nova-2', { sampleRate: 16_000, vocabulary: ['x'] }));
+    const nova2 = new URL(
+      deepgramListenUrl('https://api.deepgram.com/v1', 'nova-2', {
+        sampleRate: 16_000,
+        vocabulary: ['x'],
+      }),
+    );
     expect(nova2.searchParams.getAll('keyterm')).toEqual([]);
   });
 
@@ -246,8 +289,14 @@ describe('Deepgram transcriber (hand-written message fixtures from the documente
   });
 
   it('no key configured → auth with a setup hint', async () => {
-    const t = createDeepgramTranscriber({ config, apiKey: () => Promise.resolve(undefined), secrets: () => [] });
-    await expect(t.open({ format, vocabulary: [] }).finish(AbortSignal.timeout(1000))).rejects.toMatchObject({ kind: 'auth' });
+    const t = createDeepgramTranscriber({
+      config,
+      apiKey: () => Promise.resolve(undefined),
+      secrets: () => [],
+    });
+    await expect(
+      t.open({ format, vocabulary: [] }).finish(AbortSignal.timeout(1000)),
+    ).rejects.toMatchObject({ kind: 'auth' });
   });
 
   it('a server Error message fails the session when there is no text', async () => {
@@ -274,9 +323,27 @@ describe('Deepgram transcriber (hand-written message fixtures from the documente
 });
 
 describe('speech registry', () => {
-  const dg: SpeechModelConfig = { id: 'dg', kind: 'transcribe', provider: 'deepgram', model: 'nova-3', apiKey: 'secret:deepgram' };
-  const local: SpeechModelConfig = { id: 'local', kind: 'transcribe', provider: 'openai-compatible', model: 'whisper', baseUrl: 'http://127.0.0.1:8000/v1' };
-  const kokoro: SpeechModelConfig = { id: 'kokoro', kind: 'speak', provider: 'openai-compatible', model: 'kokoro', baseUrl: 'http://localhost:8880/v1' };
+  const dg: SpeechModelConfig = {
+    id: 'dg',
+    kind: 'transcribe',
+    provider: 'deepgram',
+    model: 'nova-3',
+    apiKey: 'secret:deepgram',
+  };
+  const local: SpeechModelConfig = {
+    id: 'local',
+    kind: 'transcribe',
+    provider: 'openai-compatible',
+    model: 'whisper',
+    baseUrl: 'http://127.0.0.1:8000/v1',
+  };
+  const kokoro: SpeechModelConfig = {
+    id: 'kokoro',
+    kind: 'speak',
+    provider: 'openai-compatible',
+    model: 'kokoro',
+    baseUrl: 'http://localhost:8880/v1',
+  };
   const registry = (speechModels: SpeechModelConfig[], transcribe?: string) => {
     const r = createSpeechRegistry({ requestSecret: () => Promise.resolve(SENTINEL_KEY) });
     r.configure(DesiideConfig.parse({ speechModels, roles: transcribe ? { transcribe } : {} }));
@@ -291,7 +358,9 @@ describe('speech registry', () => {
   it('explains what to do when nothing (or the wrong kind) is set', () => {
     expect(() => registry([]).transcriber()).toThrow(/No speech-to-text model/);
     expect(() => registry([dg, local]).transcriber()).toThrow(/No speech-to-text model/);
-    expect(() => registry([kokoro], 'kokoro').transcriber()).toThrow(/text-to-speech model, not speech-to-text/);
+    expect(() => registry([kokoro], 'kokoro').transcriber()).toThrow(
+      /text-to-speech model, not speech-to-text/,
+    );
     expect(() => registry([dg], 'gone').transcriber()).toThrow(/isn't configured/);
   });
 

@@ -38,7 +38,8 @@ export function createSpeechRegistry(options: SpeechRegistryOptions): SpeechRegi
   const build = (config: SpeechModelConfig): Transcriber => {
     const ctx: SpeechProviderContext = {
       config,
-      apiKey: async (signal) => (config.apiKey ? secrets.resolve(config.apiKey, signal) : undefined),
+      apiKey: async (signal) =>
+        config.apiKey ? secrets.resolve(config.apiKey, signal) : undefined,
       secrets: () => secrets.known(),
       ...(options.fetch ? { fetch: options.fetch } : {}),
       ...(options.webSocket ? { webSocket: options.webSocket } : {}),
@@ -61,7 +62,11 @@ export function createSpeechRegistry(options: SpeechRegistryOptions): SpeechRegi
     },
     transcriber() {
       const candidates = models.filter((m) => m.kind === 'transcribe');
-      const chosen = role ? models.find((m) => m.id === role) : candidates.length === 1 ? candidates[0] : undefined;
+      const chosen = role
+        ? models.find((m) => m.id === role)
+        : candidates.length === 1
+          ? candidates[0]
+          : undefined;
       if (!chosen) {
         throw new ModelError(
           'bad_request',
@@ -70,7 +75,11 @@ export function createSpeechRegistry(options: SpeechRegistryOptions): SpeechRegi
         );
       }
       if (chosen.kind !== 'transcribe') {
-        throw new ModelError('bad_request', `"${chosen.id}" is a text-to-speech model, not speech-to-text`, { hint: SETUP_HINT });
+        throw new ModelError(
+          'bad_request',
+          `"${chosen.id}" is a text-to-speech model, not speech-to-text`,
+          { hint: SETUP_HINT },
+        );
       }
       let t = cache.get(chosen.id);
       if (!t) {
@@ -87,5 +96,7 @@ export function createSpeechRegistry(options: SpeechRegistryOptions): SpeechRegi
 /** Where a speech model runs (ADR-017 rules; Deepgram without a baseUrl is cloud). */
 export function speechLocality(config: SpeechModelConfig): 'local' | 'cloud' {
   if (config.locality) return config.locality;
-  return config.baseUrl ? inferLocality({ provider: 'openai-compatible', baseUrl: config.baseUrl }) : 'cloud';
+  return config.baseUrl
+    ? inferLocality({ provider: 'openai-compatible', baseUrl: config.baseUrl })
+    : 'cloud';
 }

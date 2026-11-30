@@ -46,8 +46,12 @@ export function VoiceSection({
   const [presetId, setPresetId] = useState<SpeechPresetId>(presetOf(s));
   const preset = speechPresetById(presetId);
   const sameAsSaved = current?.config.id === preset.modelId;
-  const [model, setModel] = useState(sameAsSaved ? (current?.config.model ?? '') : (preset.defaultModel ?? ''));
-  const [baseUrl, setBaseUrl] = useState(sameAsSaved ? (current?.config.baseUrl ?? preset.baseUrl ?? '') : (preset.baseUrl ?? ''));
+  const [model, setModel] = useState(
+    sameAsSaved ? (current?.config.model ?? '') : (preset.defaultModel ?? ''),
+  );
+  const [baseUrl, setBaseUrl] = useState(
+    sameAsSaved ? (current?.config.baseUrl ?? preset.baseUrl ?? '') : (preset.baseUrl ?? ''),
+  );
   const [key, setKey] = useState('');
 
   const [polish, setPolish] = useState(s.voice.polish);
@@ -92,7 +96,10 @@ export function VoiceSection({
         .slice(0, 500),
     });
 
-  const keyNeeded = preset.keyRef !== undefined && !(sameAsSaved && current?.keyStatus === 'set') && key.trim() === '';
+  const keyNeeded =
+    preset.keyRef !== undefined &&
+    !(sameAsSaved && current?.keyStatus === 'set') &&
+    key.trim() === '';
 
   return (
     <div class="ds-stack">
@@ -125,12 +132,33 @@ export function VoiceSection({
         </div>
         <div class="ds-grid">
           <Field label="Model">
-            {(id) => <TextInput id={id} value={model} placeholder={preset.modelPlaceholder} onValue={setModel} />}
+            {(id) => (
+              <TextInput
+                id={id}
+                value={model}
+                placeholder={preset.modelPlaceholder}
+                onValue={setModel}
+              />
+            )}
           </Field>
           {(preset.local || presetId === 'openai') && (
-            <Field label="Server" hint={preset.local ? 'Your local Whisper server, e.g. speaches or whisper.cpp with an OpenAI-compatible API.' : undefined}>
+            <Field
+              label="Server"
+              hint={
+                preset.local
+                  ? 'Your local Whisper server, e.g. speaches or whisper.cpp with an OpenAI-compatible API.'
+                  : undefined
+              }
+            >
               {(id, hint) => (
-                <TextInput id={id} type="url" aria-describedby={hint} value={baseUrl} placeholder={preset.baseUrl ?? 'https://…'} onValue={setBaseUrl} />
+                <TextInput
+                  id={id}
+                  type="url"
+                  aria-describedby={hint}
+                  value={baseUrl}
+                  placeholder={preset.baseUrl ?? 'https://…'}
+                  onValue={setBaseUrl}
+                />
               )}
             </Field>
           )}
@@ -148,7 +176,11 @@ export function VoiceSection({
                   id={id}
                   aria-describedby={hint}
                   value={key}
-                  placeholder={sameAsSaved && current?.keyStatus === 'set' ? '••••••••  (saved)' : 'Paste your key'}
+                  placeholder={
+                    sameAsSaved && current?.keyStatus === 'set'
+                      ? '••••••••  (saved)'
+                      : 'Paste your key'
+                  }
                   onValue={setKey}
                 />
               )}
@@ -188,8 +220,18 @@ export function VoiceSection({
             />
           )}
         </Field>
-        <Toggle checked={sendOnRelease} onChange={setSendOnRelease} label="Send right away" description="Send the task as soon as your words land. Off: you get a moment to check them first." />
-        <Toggle checked={polish} onChange={setPolish} label="Tidy up what I say" description="A fast model removes fillers, applies your corrections, and spells code names right. It only sees your words and file or symbol names, never file contents." />
+        <Toggle
+          checked={sendOnRelease}
+          onChange={setSendOnRelease}
+          label="Send right away"
+          description="Send the task as soon as your words land. Off: you get a moment to check them first."
+        />
+        <Toggle
+          checked={polish}
+          onChange={setPolish}
+          label="Tidy up what I say"
+          description="A fast model removes fillers, applies your corrections, and spells code names right. It only sees your words and file or symbol names, never file contents."
+        />
         <div class="ds-grid">
           <Field label="Tidy-up model" hint="Pick your fastest model. Default: your cheap model.">
             {(id, hint) => (
@@ -198,12 +240,23 @@ export function VoiceSection({
                 describedBy={hint}
                 value={polishModel}
                 onValue={setPolishModel}
-                options={[{ value: '', label: 'Same as cheap' }, ...s.models.map((m) => ({ value: m.config.id, label: m.config.id }))]}
+                options={[
+                  { value: '', label: 'Same as cheap' },
+                  ...s.models.map((m) => ({ value: m.config.id, label: m.config.id })),
+                ]}
               />
             )}
           </Field>
           <Field label="Language" hint="Like en or hi. Empty = detect it.">
-            {(id, hint) => <TextInput id={id} aria-describedby={hint} value={language} placeholder="detect" onValue={setLanguage} />}
+            {(id, hint) => (
+              <TextInput
+                id={id}
+                aria-describedby={hint}
+                value={language}
+                placeholder="detect"
+                onValue={setLanguage}
+              />
+            )}
           </Field>
         </div>
         <Field label="Words to always get right" hint="One per line: names, product terms, jargon.">
@@ -229,7 +282,15 @@ export function VoiceSection({
   );
 }
 
-function VoiceTestPanel({ ready, test, setTest }: { ready: boolean; test: VoiceTest | undefined; setTest(t: VoiceTest | undefined): void }) {
+function VoiceTestPanel({
+  ready,
+  test,
+  setTest,
+}: {
+  ready: boolean;
+  test: VoiceTest | undefined;
+  setTest(t: VoiceTest | undefined): void;
+}) {
   const mic = useRef<MicCapture | undefined>(undefined);
   const timer = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
   useEffect(
@@ -277,7 +338,11 @@ function VoiceTestPanel({ ready, test, setTest }: { ready: boolean; test: VoiceT
           disabled={test?.phase === 'recording' || test?.phase === 'working'}
           onClick={() => void record()}
         >
-          {test?.phase === 'recording' ? `Listening… ${test.left}` : test?.phase === 'working' ? 'Tidying up…' : `Say something (${TEST_SECONDS} s)`}
+          {test?.phase === 'recording'
+            ? `Listening… ${test.left}`
+            : test?.phase === 'working'
+              ? 'Tidying up…'
+              : `Say something (${TEST_SECONDS} s)`}
         </Button>
       </div>
       {test?.phase === 'done' && (
@@ -294,8 +359,12 @@ function VoiceTestPanel({ ready, test, setTest }: { ready: boolean; test: VoiceT
             <dt>Time</dt>
             <dd>
               heard in {test.result.timings.transcribeMs} ms
-              {test.result.timings.polishMs !== undefined ? ` · tidied in ${test.result.timings.polishMs} ms` : ''}
-              {!test.result.polished && test.result.polishSkipped ? ` · not tidied (${test.result.polishSkipped.replace('_', ' ')})` : ''}
+              {test.result.timings.polishMs !== undefined
+                ? ` · tidied in ${test.result.timings.polishMs} ms`
+                : ''}
+              {!test.result.polished && test.result.polishSkipped
+                ? ` · not tidied (${test.result.polishSkipped.replace('_', ' ')})`
+                : ''}
             </dd>
           </div>
         </dl>

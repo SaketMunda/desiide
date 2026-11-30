@@ -83,7 +83,11 @@ export type { ClaudeModel, ThinkingStyle } from './anthropic-models.ts';
 export { createSpeechRegistry, speechLocality } from './speech/registry.ts';
 export type { SpeechRegistry, SpeechRegistryOptions } from './speech/registry.ts';
 export { createOpenAITranscriber } from './speech/openai-transcribe.ts';
-export { DEEPGRAM_DEFAULT_BASE_URL, createDeepgramTranscriber, deepgramListenUrl } from './speech/deepgram.ts';
+export {
+  DEEPGRAM_DEFAULT_BASE_URL,
+  createDeepgramTranscriber,
+  deepgramListenUrl,
+} from './speech/deepgram.ts';
 export { pcmToWav, pcmSeconds, vocabularyPrompt } from './speech/wav.ts';
 export type {
   SpeechProviderContext,

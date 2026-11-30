@@ -78,7 +78,9 @@ export class VoiceController implements vscode.Disposable {
     r.on('voice.cancel', (m) => this.service.cancel(m.sessionId));
     r.on('voice.micProblem', (m) => this.service.micProblem(m.problem, m.detail));
     this.disposables.push(
-      opts.onPartial((p) => opts.view.post({ type: 'voice.partial', sessionId: p.sessionId, text: p.text })),
+      opts.onPartial((p) =>
+        opts.view.post({ type: 'voice.partial', sessionId: p.sessionId, text: p.text }),
+      ),
       vscode.workspace.onDidChangeConfiguration((e) => {
         if (e.affectsConfiguration('desiide')) this.postSetup();
       }),
@@ -102,7 +104,8 @@ export class VoiceController implements vscode.Disposable {
   }
 
   private postSetup(): void {
-    if (this.opts.view.isReady) this.opts.view.post({ type: 'voice.setup', setup: this.service.setup() });
+    if (this.opts.view.isReady)
+      this.opts.view.post({ type: 'voice.setup', setup: this.service.setup() });
   }
 
   private async vocabulary(): Promise<{ files: string[]; symbols: string[] }> {
@@ -112,7 +115,10 @@ export class VoiceController implements vscode.Disposable {
     if (doc && doc.uri.scheme === 'file') {
       const found = await Promise.race([
         Promise.resolve(
-          vscode.commands.executeCommand<vscode.DocumentSymbol[] | undefined>('vscode.executeDocumentSymbolProvider', doc.uri),
+          vscode.commands.executeCommand<vscode.DocumentSymbol[] | undefined>(
+            'vscode.executeDocumentSymbolProvider',
+            doc.uri,
+          ),
         ).catch(() => undefined),
         new Promise<undefined>((r) => setTimeout(() => r(undefined), SYMBOLS_TIMEOUT_MS)),
       ]);

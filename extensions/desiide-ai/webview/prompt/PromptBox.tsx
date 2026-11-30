@@ -234,7 +234,9 @@ export function PromptBox({ stream, hasTasks = false }: PromptBoxProps = {}) {
   const voice = useVoice(({ text: spoken, chips: spokenChips, result }, setup) => {
     const el = input.current;
     const current = textRef.current;
-    const selection = el ? { start: el.selectionStart, end: el.selectionEnd } : { start: current.length, end: current.length };
+    const selection = el
+      ? { start: el.selectionStart, end: el.selectionEnd }
+      : { start: current.length, end: current.length };
     const next = insertDictation(current, selection, spoken);
     if (spokenChips.length > 0) setChips((c) => spokenChips.reduce(addChip, c));
     replaceText(next.text, next.caret);
@@ -242,7 +244,10 @@ export function PromptBox({ stream, hasTasks = false }: PromptBoxProps = {}) {
     setSettling(true);
     setNotice(
       !result.polished && (result.polishSkipped === 'timeout' || result.polishSkipped === 'error')
-        ? { tone: 'info', text: 'Used your words as-is (the cleanup took too long or went off-script).' }
+        ? {
+            tone: 'info',
+            text: 'Used your words as-is (the cleanup took too long or went off-script).',
+          }
         : spoken.trim() === ''
           ? { tone: 'info', text: "Didn't catch anything. Try again a little closer to the mic." }
           : undefined,
@@ -558,7 +563,11 @@ export function PromptBox({ stream, hasTasks = false }: PromptBoxProps = {}) {
             class={`dz-mic${listening ? ' is-live' : ''}${voice.setup.ready ? '' : ' is-unset'}`}
             aria-label={listening ? 'Finish dictation' : `Talk to Desiide (${voice.setup.hotkey})`}
             aria-pressed={listening}
-            title={voice.setup.ready ? `Hold to talk, or tap for hands-free (${voice.setup.hotkey})` : 'Set up voice to talk to Desiide'}
+            title={
+              voice.setup.ready
+                ? `Hold to talk, or tap for hands-free (${voice.setup.hotkey})`
+                : 'Set up voice to talk to Desiide'
+            }
             disabled={voice.state.kind === 'finishing'}
             onPointerDown={(e) => {
               e.preventDefault();

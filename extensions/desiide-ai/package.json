@@ -347,22 +347,61 @@
           "markdownDescription": "Speech models for voice (ADR-024). `kind` is `transcribe` (speech to text) or `speak` (text to speech). Cloud: Deepgram (`provider: deepgram`, `model: nova-3`), or any OpenAI-compatible API (OpenAI, Groq). Local: a Whisper / Kokoro server with an OpenAI-compatible API on `http://localhost`. Keys are `secret:<name>` references, never raw keys.",
           "items": {
             "type": "object",
-            "required": ["id", "kind", "provider", "model"],
+            "required": [
+              "id",
+              "kind",
+              "provider",
+              "model"
+            ],
             "properties": {
-              "id": { "type": "string" },
-              "kind": { "type": "string", "enum": ["transcribe", "speak"] },
-              "provider": { "type": "string", "enum": ["openai-compatible", "deepgram"] },
-              "model": { "type": "string" },
-              "baseUrl": { "type": "string", "format": "uri" },
-              "apiKey": { "type": "string", "pattern": "^secret:" },
-              "locality": { "type": "string", "enum": ["local", "cloud"] }
+              "id": {
+                "type": "string"
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "transcribe",
+                  "speak"
+                ]
+              },
+              "provider": {
+                "type": "string",
+                "enum": [
+                  "openai-compatible",
+                  "deepgram"
+                ]
+              },
+              "model": {
+                "type": "string"
+              },
+              "baseUrl": {
+                "type": "string",
+                "format": "uri"
+              },
+              "apiKey": {
+                "type": "string",
+                "pattern": "^secret:"
+              },
+              "locality": {
+                "type": "string",
+                "enum": [
+                  "local",
+                  "cloud"
+                ]
+              }
             }
           }
         },
         "desiide.voice.mode": {
           "type": "string",
-          "enum": ["hold", "toggle"],
-          "enumDescriptions": ["Hold the voice key while you talk. A quick tap starts hands-free dictation.", "Tap to start, tap again to stop."],
+          "enum": [
+            "hold",
+            "toggle"
+          ],
+          "enumDescriptions": [
+            "Hold the voice key while you talk. A quick tap starts hands-free dictation.",
+            "Tap to start, tap again to stop."
+          ],
           "default": "hold",
           "description": "How the voice key works."
         },
@@ -390,7 +429,9 @@
         },
         "desiide.voice.vocabulary": {
           "type": "array",
-          "items": { "type": "string" },
+          "items": {
+            "type": "string"
+          },
           "default": [],
           "description": "Your own words voice should always get right: names, product terms, jargon."
         },

@@ -4,7 +4,13 @@ import type { ExtensionToWebview, PromptChip } from '../../shared/messages.ts';
 import type { VoiceSetup } from '../../shared/voice/model.ts';
 import { post, useBridge } from '../bridge.ts';
 import { MicCapture, MicError } from './capture.ts';
-import { HotkeyTracker, voiceReducer, type VoiceEffect, type VoiceEvent, type VoiceState } from './state.ts';
+import {
+  HotkeyTracker,
+  voiceReducer,
+  type VoiceEffect,
+  type VoiceEvent,
+  type VoiceState,
+} from './state.ts';
 
 export interface VoiceLanded {
   text: string;
@@ -12,10 +18,18 @@ export interface VoiceLanded {
   result: VoiceResult;
 }
 
-const NOT_SET_UP: VoiceSetup = { ready: false, mode: 'hold', sendOnRelease: false, hotkey: '⌥Space', streaming: false };
+const NOT_SET_UP: VoiceSetup = {
+  ready: false,
+  mode: 'hold',
+  sendOnRelease: false,
+  hotkey: '⌥Space',
+  streaming: false,
+};
 
 function newSessionId(): string {
-  return typeof crypto !== 'undefined' && 'randomUUID' in crypto ? crypto.randomUUID() : `v${Date.now()}${Math.random().toString(36).slice(2)}`;
+  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `v${Date.now()}${Math.random().toString(36).slice(2)}`;
 }
 
 /**
@@ -32,7 +46,9 @@ export function useVoice(onLanded: (landed: VoiceLanded, setup: VoiceSetup) => v
   const onLandedRef = useRef(onLanded);
   onLandedRef.current = onLanded;
 
-  const [state, setState] = useReducer((_: VoiceState, next: VoiceState) => next, { kind: 'idle' } as VoiceState);
+  const [state, setState] = useReducer((_: VoiceState, next: VoiceState) => next, {
+    kind: 'idle',
+  } as VoiceState);
   const [setup, setSetup] = useReducer((_: VoiceSetup, next: VoiceSetup) => next, NOT_SET_UP);
 
   const run = useCallback((event: VoiceEvent): VoiceEffect => {
@@ -41,7 +57,9 @@ export function useVoice(onLanded: (landed: VoiceLanded, setup: VoiceSetup) => v
     stateRef.current = next;
     setState(next);
     const sessionId =
-      before.kind === 'starting' || before.kind === 'listening' || before.kind === 'finishing' ? before.sessionId : undefined;
+      before.kind === 'starting' || before.kind === 'listening' || before.kind === 'finishing'
+        ? before.sessionId
+        : undefined;
     if (effect === 'finish' && sessionId) {
       capture.current?.stop(); // flushes the last chunk before stop
       capture.current = undefined;
@@ -57,7 +75,12 @@ export function useVoice(onLanded: (landed: VoiceLanded, setup: VoiceSetup) => v
   const start = useCallback(
     (held: boolean) => {
       if (!setupRef.current.ready) {
-        run({ type: 'error', message: "Voice isn't set up yet.", hint: 'Pick a speech-to-text model in Settings → Voice.', action: 'setup' });
+        run({
+          type: 'error',
+          message: "Voice isn't set up yet.",
+          hint: 'Pick a speech-to-text model in Settings → Voice.',
+          action: 'setup',
+        });
         return;
       }
       const sessionId = newSessionId();
@@ -76,7 +99,11 @@ export function useVoice(onLanded: (landed: VoiceLanded, setup: VoiceSetup) => v
         () => run({ type: 'mic_ready', sessionId }),
         (err: unknown) => {
           const problem = err instanceof MicError ? err.problem : 'other';
-          post({ type: 'voice.micProblem', problem, detail: err instanceof Error ? err.message.slice(0, 300) : undefined });
+          post({
+            type: 'voice.micProblem',
+            problem,
+            detail: err instanceof Error ? err.message.slice(0, 300) : undefined,
+          });
           run({ type: 'mic_failed', problem });
         },
       );
@@ -109,7 +136,10 @@ export function useVoice(onLanded: (landed: VoiceLanded, setup: VoiceSetup) => v
             // Still held: if the repeats stop, the key was let go.
             const at = hotkey.current.releaseAt();
             if (at !== undefined) {
-              releaseTimer.current = setTimeout(() => run({ type: 'release', now: performance.now() }), at - now);
+              releaseTimer.current = setTimeout(
+                () => run({ type: 'release', now: performance.now() }),
+                at - now,
+              );
             }
           } else {
             toggle(true);
@@ -128,7 +158,13 @@ export function useVoice(onLanded: (landed: VoiceLanded, setup: VoiceSetup) => v
           break;
         }
         case 'voice.error':
-          run({ type: 'error', sessionId: m.sessionId, message: m.message, hint: m.hint, action: m.action });
+          run({
+            type: 'error',
+            sessionId: m.sessionId,
+            message: m.message,
+            hint: m.hint,
+            action: m.action,
+          });
           break;
         default:
           break;
@@ -142,7 +178,8 @@ export function useVoice(onLanded: (landed: VoiceLanded, setup: VoiceSetup) => v
   // Escape cancels. Attached once and checked against the live state, so a key pressed in the
   // same frame the strip appears is never missed; idle typing is never affected.
   useEffect(() => {
-    const busy = () => stateRef.current.kind === 'starting' || stateRef.current.kind === 'listening';
+    const busy = () =>
+      stateRef.current.kind === 'starting' || stateRef.current.kind === 'listening';
     const onKeyUp = (e: KeyboardEvent) => {
       if (busy() && (e.key === ' ' || e.key === 'Alt' || e.key === 'Control')) {
         run({ type: 'release', now: performance.now() });

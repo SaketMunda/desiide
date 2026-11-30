@@ -35,23 +35,48 @@ describe('readDesiideConfig', () => {
       jev: { enabled: false, redactPaths: false },
       gating: { mode: 'conservative', thresholds: {} },
       speechModels: [],
-      voice: { vocabulary: [], polish: true, polishTimeoutMs: 1500, sendOnRelease: false, mode: 'hold' },
+      voice: {
+        vocabulary: [],
+        polish: true,
+        polishTimeoutMs: 1500,
+        sendOnRelease: false,
+        mode: 'hold',
+      },
     });
     expect(problems).toEqual([]);
     expect(gatingWarnings).toEqual([]);
   });
 
   it('voice (VOX-1): speech models entry by entry, speech roles checked against them', () => {
-    const dg = { id: 'dg', kind: 'transcribe', provider: 'deepgram', model: 'nova-3', apiKey: 'secret:deepgram' };
-    const kokoro = { id: 'kokoro', kind: 'speak', provider: 'openai-compatible', model: 'kokoro', baseUrl: 'http://localhost:8880/v1' };
+    const dg = {
+      id: 'dg',
+      kind: 'transcribe',
+      provider: 'deepgram',
+      model: 'nova-3',
+      apiKey: 'secret:deepgram',
+    };
+    const kokoro = {
+      id: 'kokoro',
+      kind: 'speak',
+      provider: 'openai-compatible',
+      model: 'kokoro',
+      baseUrl: 'http://localhost:8880/v1',
+    };
     const { config, problems } = readDesiideConfig({
-      ...raw({ models: [local], roles: { cheap: 'local', transcribe: 'dg', speak: 'dg', polish: 'local' } }),
+      ...raw({
+        models: [local],
+        roles: { cheap: 'local', transcribe: 'dg', speak: 'dg', polish: 'local' },
+      }),
       speechModels: [dg, kokoro, { ...dg, id: 'leaky', apiKey: 'raw-key' }],
       voice: { mode: 'toggle', sendOnRelease: true, language: 'English', vocabulary: ['Desiide'] },
     });
     expect(config.speechModels.map((m) => m.id)).toEqual(['dg', 'kokoro']);
     expect(config.roles).toEqual({ cheap: 'local', polish: 'local', transcribe: 'dg' });
-    expect(config.voice).toMatchObject({ mode: 'toggle', sendOnRelease: true, vocabulary: ['Desiide'] });
+    expect(config.voice).toMatchObject({
+      mode: 'toggle',
+      sendOnRelease: true,
+      vocabulary: ['Desiide'],
+    });
     expect(config.voice.language).toBeUndefined();
     expect(problems).toEqual([
       'desiide.speechModels[2] is invalid and was ignored',
