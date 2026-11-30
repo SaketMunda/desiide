@@ -50,9 +50,33 @@ Short ADRs. Only the planning session adds or changes entries. A build session t
 
 **ADR-023 · Experience direction: Midnight Maker.** Every Desiide surface (site, app theme, `desiide-ai` webviews) follows the user's brief in `brand/EXPERIENCE.md`: built for a new generation of developers, indie hackers and builders. Dark-first midnight surfaces (`#0A0C12` → `#1F2537`), **electric lime `#C6FF3D`** as the brand accent, with restrained violet `#9C8CFF`, cyan `#5CE1E6` and amber `#FFB547`; expressive sans (Bricolage Grotesque for display, Geist for UI) with Geist Mono for technical detail; subtle grain, grids and glows. The logo stays ink/paper (ADR-016) and gets a glossy OS-style app icon (`brand/app-icon-glossy.svg`). Inside the IDE: "Personality outside. Focus inside." Code contrast and readability come first, and AI states (thinking, routing, tool runs, approvals, decisions) each get a distinct, consistent treatment. The accent→state mapping is fixed: lime = done/approve/primary action, violet = decisions/routing, cyan = running/info, amber = asks/needs you, red = blocked/removed. Built in UI-7. *Why:* the first serif, paper-and-ink site read as old and editorial for this audience. *Decided by the user, 2026-11-25.*
 
+**ADR-024 · Voice-first, for builders who aren't developers too.** Desiide is built around how people actually want to work in 2027–2028: you *say* what you want, the agent builds it, and you stay the one in charge. Typing a prompt is the fallback, not the main path. *Decided by the user, 2026-11-30. This is a must-have before the public demo.*
+- **Audience widens.** Desiide is for builders: developers *and* people who aren't technical. It amends ADR-023 (same look; the audience line widens) and `brand/EXPERIENCE.md`. Every surface speaks plain language first, with technical detail one click away (the pattern UI-5 set: "Your call on `npm run migrate`: touches a sensitive file."). The person's choices are credited to them, and the AI never reads as taking over.
+- **Voice in (dictation), Wispr-Flow-class.** Hold a key (or tap to toggle), speak, and polished text lands where you're working: the Prompt Box first, then the focused editor. Quality comes from two steps:
+  1. a strong speech-to-text model;
+  2. a fast **polish pass** by an LLM that knows the workspace vocabulary (open file names, symbols, the project's own words). It removes fillers, fixes punctuation, keeps code identifiers exact, and applies spoken self-corrections ("no, the cart file").
+
+  The recommended default is a cloud STT provider the user configures (OpenAI-compatible transcription such as OpenAI or Groq, or a native adapter such as Deepgram). The user found on-device dictation in Cursor, VS Code and Copilot not good enough. Local STT (Whisper or Parakeet behind an OpenAI-compatible local server) stays an equal, swappable option for people who want audio to stay on the machine.
+- **Voice out (spoken replies), opt-in.** Desiide can speak short summaries and "needs you" moments, never code. Local Kokoro (behind an OpenAI-compatible server) or a cheap cloud TTS. Off by default (EXPERIENCE.md: audio is always opt-in). Talking over it stops it (barge-in).
+- **Fully customisable, ADR-007 style.** Speech models are configured like chat models and addressed by role (`transcribe`, `polish` (defaults to `cheap`), `speak`), never by hard-coded ID. Hotkey, push-to-talk vs toggle, language, and a personal vocabulary are user settings.
+- **Privacy and trust (non-negotiable rules unchanged).**
+  - Audio goes only to the STT endpoint the user configured. It's never sent to Jev, never written to disk or logs, and is dropped once transcribed.
+  - Transcripts are treated like prompts (not logged at `info`).
+  - Keys live in SecretStorage, as today.
+  - There's always a visible mic indicator while listening.
+  - No wake word or always-on listening in Alpha.
+- **Mic capture in the app.** As far as we know, VS Code webviews can't reach the microphone. VOX-1 starts with a spike to confirm. If so, a small workbench patch grants microphone permission to `desiide-ai` webviews only (allowed by ADR-002: the extension API can't do it). The standalone extension (Beta) either gets a native capture helper or ships without voice; that's decided at Beta.
+- **Built in** VOX-1 (dictation, demo-blocking) and VOX-2 (spoken replies). REL-2 adds a voice E2E using a recorded audio fixture.
+
 ## Open (need the user's call)
 
-None right now.
+1. **Getting started without an API key (ADR-024).** Non-technical people won't have an API key or know what Ollama is, yet "bring your own model" and "no endpoint the user didn't configure" are core promises. Options:
+   - (a) a guided local setup (one click installs a local model and a local Whisper/Kokoro server);
+   - (b) partner sign-up links that hand back a key;
+   - (c) an optional Desiide-hosted key service, which would need a new privacy ADR.
+
+   Recommendation: (a) for Alpha, revisit (c) at Beta.
+2. **A "builder" layout for non-developers (ADR-024).** Should Desiide offer a simplified layout (prompt, voice, preview and review; the file tree and terminal tucked away) next to the full studio? Recommendation: brief it after the voice demo, informed by who signs up from the demo.
 
 ## Actions for the user
 - Create the `desiide` publisher on the VS Code Marketplace and the `desiide` namespace on Open VSX before Beta (ADR-015). Apple Developer account under `desiide.com` before 1.0.

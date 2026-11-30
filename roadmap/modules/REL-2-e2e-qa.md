@@ -14,6 +14,7 @@ Prove the whole product works the way a user uses it, before every release.
   4. Cascade escalation visible in the Decision panel.
   5. Cancel mid-task.
   6. Orchestrator crash → auto-restart → next task works.
+  7. Voice (ADR-024): a recorded audio fixture through a fake `transcribe` model → polished text in the Prompt Box → task runs. The mic indicator shows while capturing, and no audio is written to disk.
 - `docs/manual-qa.md`: the timed onboarding check (UI-6), theme checks, keyboard-only pass, and a live-model smoke with Ollama + Claude.
 - Perf checks: activation time and orchestrator cold start against the STANDARDS budgets, reported in CI.
 - (Beta) Run the same suite in stock VS Code with the standalone extension installed.

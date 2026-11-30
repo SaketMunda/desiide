@@ -6,6 +6,8 @@
 >
 > In the IDE that means: calm, low-glare midnight surfaces; soft shapes; small rewarding moments (a satisfying lime check when a diff lands, one gentle pulse when a decision arrives); friendly empty states and copy with personality; ambient Afterhours touches that are opt-in; and nothing anxiety-inducing (no red walls, no alarm-style prompts, "needs you" is amber and kind). Delight lives in the moments between focus, never on top of the code.
 
+> **Voice-first, for every builder (added by the user, 2026-11-30, ADR-024):** Desiide is for developers *and* people who aren't technical. You speak what you want, the agent builds it, and you stay in charge: the person should feel important, never replaced. Less clutter, less to manage, plain words first with technical detail one click away. Easy, with vibe. Speaking is the main way in; typing is always there.
+
 ## Creative Direction: Midnight Maker Culture
 
 **Design philosophy:** Serious engineering. Playful culture. A little nerdy. A little futuristic. Never boring.
