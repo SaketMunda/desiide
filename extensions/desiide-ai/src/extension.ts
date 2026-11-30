@@ -15,6 +15,7 @@ import {
 import { PromptController } from './prompt/controller.ts';
 import { DecisionsController } from './decisions/controller.ts';
 import { ReviewController } from './review/controller.ts';
+import { VoiceController } from './voice/controller.ts';
 import { orchestratorReviewRpc } from './review/rpc.ts';
 import { vscodeReviewWorkspace } from './review/vscodeWorkspace.ts';
 import { FallbackTaskClient, MockTaskClient, orchestratorTaskClient } from './prompt/taskClient.ts';
@@ -61,6 +62,7 @@ export function activate(context: vscode.ExtensionContext): DesiideApi {
     settings?: SettingsController;
     review?: ReviewController;
     decisions?: DecisionsController;
+    voice?: VoiceController;
   } = {};
   const host = {
     devMode,
@@ -71,6 +73,7 @@ export function activate(context: vscode.ExtensionContext): DesiideApi {
         late.prompt?.onReady();
         late.transcript?.onReady();
         late.review?.onReady();
+        late.voice?.onReady();
       }
       if (view === 'decisions') late.decisions?.onReady();
     },
@@ -188,6 +191,23 @@ export function activate(context: vscode.ExtensionContext): DesiideApi {
   });
   late.review = review;
 
+  const voice = new VoiceController({
+    view: providers.panel,
+    rpc: {
+      start: (params) => client.request('voice.start', params),
+      audio: (params) => client.request('voice.audio', params),
+      stop: (sessionId) => client.request('voice.stop', { sessionId }),
+      cancel: (sessionId) => client.request('voice.cancel', { sessionId }),
+    },
+    config: () => late.settings?.service.config() ?? DesiideConfig.parse({}),
+    onPartial: (listener) => client.onVoicePartial(listener),
+    openEditorPaths: () => promptController.openEditorPaths(),
+    fileSize: (path) => promptController.sizeOf(path),
+    focusPanel,
+    log,
+  });
+  late.voice = voice;
+
   const settings = new SettingsController({
     extensionUri: context.extensionUri,
     context,
@@ -234,6 +254,7 @@ export function activate(context: vscode.ExtensionContext): DesiideApi {
     },
     'desiide.showLog': () => channel.show(true),
     'desiide.restartOrchestrator': restartOrchestrator,
+    'desiide.voice.dictate': () => voice.dictate(),
     'desiide.replayDecision': () => decisions.pickAndReplay(),
     'desiide.dev.showcase': () => {
       if (!devMode) {
@@ -255,6 +276,7 @@ export function activate(context: vscode.ExtensionContext): DesiideApi {
     transcript,
     review,
     decisions,
+    voice,
     settings,
     { dispose: () => void client.dispose() },
     ...(Object.keys(providers) as ViewId[]).map((view) =>

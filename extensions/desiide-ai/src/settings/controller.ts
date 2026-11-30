@@ -29,6 +29,15 @@ export function readRawSettings(): RawDesiideSettings {
       redactPaths: c.get('jev.redactPaths'),
     },
     gating: { mode: c.get('gating.mode'), thresholds: c.get('gating.thresholds') },
+    speechModels: c.get('speechModels'),
+    voice: {
+      language: c.get('voice.language'),
+      vocabulary: c.get('voice.vocabulary'),
+      polish: c.get('voice.polish'),
+      polishTimeoutMs: c.get('voice.polishTimeoutMs'),
+      sendOnRelease: c.get('voice.sendOnRelease'),
+      mode: c.get('voice.mode'),
+    },
   };
 }
 

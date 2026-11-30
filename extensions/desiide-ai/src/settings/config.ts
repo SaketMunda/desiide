@@ -4,9 +4,11 @@ import {
   GatingConfig,
   JevConfig,
   ModelConfig,
+  SpeechModelConfig,
+  VoiceConfig,
   type ModelLocality,
   type ModelRole,
-  type RolesConfig,
+  RolesConfig,
 } from '@desiide/protocol';
 import { parsePromptSettings } from '../prompt/settings.ts';
 
@@ -16,6 +18,9 @@ export interface RawDesiideSettings {
   roles: unknown;
   jev: { enabled: unknown; endpoint: unknown; apiKey: unknown; redactPaths: unknown };
   gating: { mode: unknown; thresholds: unknown };
+  /** Voice (VOX-1). Optional so older callers and tests keep working. */
+  speechModels?: unknown;
+  voice?: unknown;
 }
 
 export interface ReadConfig {
@@ -77,14 +82,55 @@ export function readDesiideConfig(raw: RawDesiideSettings, redactSalt?: string):
   }
   gatingWarnings.push(...resolveThresholds(thresholds).warnings);
 
+  const voice = readVoice(raw, problems);
   const config = DesiideConfig.parse({
     models: prompt.models,
-    roles: prompt.roles,
+    roles: { ...prompt.roles, ...voice.roles },
+    speechModels: voice.speechModels,
+    voice: voice.voice,
     jev,
     // Thresholds are passed through; the orchestrator applies only the stricter ones.
     gating: { mode: mode.success ? mode.data : 'conservative', thresholds },
   });
   return { config, problems, gatingWarnings };
+}
+
+/**
+ * `desiide.speechModels` entry by entry, the speech roles checked against them (a `transcribe` role
+ * must name a `transcribe` model), and `desiide.voice` field by field. Keys stay `secret:` refs.
+ */
+function readVoice(
+  raw: RawDesiideSettings,
+  problems: string[],
+): { speechModels: SpeechModelConfig[]; roles: Pick<RolesConfig, 'transcribe' | 'speak'>; voice: VoiceConfig } {
+  const speechModels: SpeechModelConfig[] = [];
+  if (raw.speechModels !== undefined && raw.speechModels !== null && !Array.isArray(raw.speechModels)) {
+    problems.push('desiide.speechModels must be an array');
+  }
+  for (const [i, entry] of (Array.isArray(raw.speechModels) ? raw.speechModels : []).entries()) {
+    const parsed = SpeechModelConfig.safeParse(entry);
+    if (parsed.success) speechModels.push(parsed.data);
+    else problems.push(`desiide.speechModels[${i}] is invalid and was ignored`);
+  }
+  const rolesRaw = RolesConfig.safeParse(raw.roles ?? {});
+  const roles: Pick<RolesConfig, 'transcribe' | 'speak'> = {};
+  for (const role of ['transcribe', 'speak'] as const) {
+    const id = rolesRaw.success ? rolesRaw.data[role] : undefined;
+    if (id === undefined) continue;
+    const model = speechModels.find((m) => m.id === id);
+    if (model?.kind === role) roles[role] = id;
+    else problems.push(`desiide.roles.${role} points to unknown ${role} model "${id}"`);
+  }
+  const voiceRaw = (typeof raw.voice === 'object' && raw.voice !== null ? raw.voice : {}) as Record<string, unknown>;
+  const voice: Record<string, unknown> = {};
+  for (const [key, schema] of Object.entries(VoiceConfig.shape)) {
+    const value = voiceRaw[key];
+    if (value === undefined || value === null || value === '') continue;
+    const parsed = schema.safeParse(value);
+    if (parsed.success) voice[key] = parsed.data;
+    else problems.push(`desiide.voice.${key} is invalid and was ignored`);
+  }
+  return { speechModels, roles, voice: VoiceConfig.parse(voice) };
 }
 
 /** Inference from ADR-017, for display before the orchestrator has answered. */

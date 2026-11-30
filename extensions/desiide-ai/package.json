@@ -32,6 +32,7 @@
     "onCommand:desiide.showLog",
     "onCommand:desiide.restartOrchestrator",
     "onCommand:desiide.dev.showcase",
+    "onCommand:desiide.voice.dictate",
     "onCommand:desiide.replayDecision"
   ],
   "contributes": {
@@ -93,6 +94,12 @@
         "category": "Desiide"
       },
       {
+        "command": "desiide.voice.dictate",
+        "title": "Talk to Desiide",
+        "category": "Desiide",
+        "icon": "$(mic)"
+      },
+      {
         "command": "desiide.showLog",
         "title": "Show Log",
         "category": "Desiide"
@@ -146,6 +153,11 @@
       ]
     },
     "keybindings": [
+      {
+        "command": "desiide.voice.dictate",
+        "key": "ctrl+alt+space",
+        "mac": "alt+space"
+      },
       {
         "command": "desiide.focusPrompt",
         "key": "ctrl+alt+j",
@@ -314,8 +326,73 @@
             "reviewer": {
               "type": "string",
               "description": "Reviews drafts (defaults to strong)."
+            },
+            "transcribe": {
+              "type": "string",
+              "description": "Voice: the speech-to-text model, by id from desiide.speechModels."
+            },
+            "polish": {
+              "type": "string",
+              "description": "Voice: the chat model that cleans up what you said (defaults to cheap). Pick a fast one."
+            },
+            "speak": {
+              "type": "string",
+              "description": "Voice: the text-to-speech model, by id from desiide.speechModels."
             }
           }
+        },
+        "desiide.speechModels": {
+          "type": "array",
+          "default": [],
+          "markdownDescription": "Speech models for voice (ADR-024). `kind` is `transcribe` (speech to text) or `speak` (text to speech). Cloud: Deepgram (`provider: deepgram`, `model: nova-3`), or any OpenAI-compatible API (OpenAI, Groq). Local: a Whisper / Kokoro server with an OpenAI-compatible API on `http://localhost`. Keys are `secret:<name>` references, never raw keys.",
+          "items": {
+            "type": "object",
+            "required": ["id", "kind", "provider", "model"],
+            "properties": {
+              "id": { "type": "string" },
+              "kind": { "type": "string", "enum": ["transcribe", "speak"] },
+              "provider": { "type": "string", "enum": ["openai-compatible", "deepgram"] },
+              "model": { "type": "string" },
+              "baseUrl": { "type": "string", "format": "uri" },
+              "apiKey": { "type": "string", "pattern": "^secret:" },
+              "locality": { "type": "string", "enum": ["local", "cloud"] }
+            }
+          }
+        },
+        "desiide.voice.mode": {
+          "type": "string",
+          "enum": ["hold", "toggle"],
+          "enumDescriptions": ["Hold the voice key while you talk. A quick tap starts hands-free dictation.", "Tap to start, tap again to stop."],
+          "default": "hold",
+          "description": "How the voice key works."
+        },
+        "desiide.voice.sendOnRelease": {
+          "type": "boolean",
+          "default": false,
+          "description": "Send the task as soon as what you said lands in the Prompt Box."
+        },
+        "desiide.voice.polish": {
+          "type": "boolean",
+          "default": true,
+          "description": "Clean up what you said (fillers, self-corrections, code names) before it lands. Off = the raw transcript."
+        },
+        "desiide.voice.polishTimeoutMs": {
+          "type": "integer",
+          "default": 1500,
+          "minimum": 200,
+          "maximum": 10000,
+          "description": "If cleanup takes longer than this, the raw transcript is used."
+        },
+        "desiide.voice.language": {
+          "type": "string",
+          "default": "",
+          "markdownDescription": "Language you speak, like `en` or `hi`. Empty = detect."
+        },
+        "desiide.voice.vocabulary": {
+          "type": "array",
+          "items": { "type": "string" },
+          "default": [],
+          "description": "Your own words voice should always get right: names, product terms, jargon."
         },
         "desiide.jev.enabled": {
           "type": "boolean",
