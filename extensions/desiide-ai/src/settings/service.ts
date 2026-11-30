@@ -1,6 +1,7 @@
 import { DEFAULT_SENSITIVE_GLOBS, DENY_RULES } from '@desiide/jev';
 import {
   JevConfig,
+  SpeechModelConfig,
   type ClientMethod,
   type DesiideConfig,
   type KnownPack,
@@ -9,12 +10,15 @@ import {
   type ResultOf,
   type RolesConfig,
 } from '@desiide/protocol';
-import type {
-  HealthResult,
-  ModelRow,
-  SettingsState,
-  SettingsToHost,
-  SettingsToWebview,
+import {
+  speechPresetById,
+  type HealthResult,
+  type KeyStatus,
+  type ModelRow,
+  type SpeechPresetId,
+  type SettingsState,
+  type SettingsToHost,
+  type SettingsToWebview,
 } from '../../shared/settings.ts';
 import type { Logger } from '../log.ts';
 import { secretStorageKey } from '../orchestrator/notice.ts';
@@ -35,6 +39,15 @@ import {
   type ProjectMarkers,
 } from './project.ts';
 
+/** Deepgram's own API, where a Deepgram model without a baseUrl sends audio. */
+const DEEPGRAM_HOST = 'https://api.deepgram.com';
+
+/** ADR-017 for speech models: an override wins, a loopback server is local, Deepgram is cloud. */
+function speechLocality(c: SpeechModelConfig): 'local' | 'cloud' {
+  if (c.locality) return c.locality;
+  return c.baseUrl ? inferLocality({ provider: 'openai-compatible', baseUrl: c.baseUrl }) : 'cloud';
+}
+
 /** Settings keys the page writes, relative to `desiide`. */
 export type SettingKey =
   | 'models'
@@ -43,7 +56,13 @@ export type SettingKey =
   | 'jev.endpoint'
   | 'jev.apiKey'
   | 'jev.redactPaths'
-  | 'gating.mode';
+  | 'gating.mode'
+  | 'speechModels'
+  | 'voice.polish'
+  | 'voice.mode'
+  | 'voice.sendOnRelease'
+  | 'voice.language'
+  | 'voice.vocabulary';
 
 export const JEV_KEY_REF = 'secret:jev';
 
@@ -71,6 +90,8 @@ export interface SettingsDeps {
   };
   post(message: SettingsToWebview): void;
   log: Logger;
+  /** The dictate hotkey as shown to people (⌥Space on macOS). */
+  hotkeyLabel?(): string;
   tryIt(): Promise<void>;
   openJson(): Promise<void>;
 }
@@ -157,6 +178,12 @@ export class SettingsService {
         return this.saveProject(m);
       case 'settings.tryIt':
         return this.deps.tryIt();
+      case 'settings.saveVoiceModel':
+        return this.saveVoiceModel(m.preset, m.model, m.baseUrl, m.key);
+      case 'settings.setVoice':
+        return this.setVoice(m);
+      case 'settings.testVoice':
+        return this.testVoice(m.pcm);
       case 'settings.openJson':
         return this.deps.openJson();
     }
@@ -199,8 +226,130 @@ export class SettingsService {
         defaultSensitiveGlobs: [...DEFAULT_SENSITIVE_GLOBS],
       },
       project,
+      voice: await this.voiceState(config, keyStatus),
       problems,
     };
+  }
+
+  private async voiceState(
+    config: DesiideConfig,
+    keyStatus: (ref: string | undefined) => Promise<KeyStatus>,
+  ): Promise<SettingsState['voice']> {
+    const transcribers = config.speechModels.filter((m) => m.kind === 'transcribe');
+    const chosen = config.roles.transcribe
+      ? transcribers.find((m) => m.id === config.roles.transcribe)
+      : transcribers.length === 1
+        ? transcribers[0]
+        : undefined;
+    const host = (c: SpeechModelConfig) => {
+      try {
+        return new URL(c.baseUrl ?? DEEPGRAM_HOST).host;
+      } catch {
+        return c.baseUrl ?? '';
+      }
+    };
+    return {
+      ...(chosen
+        ? {
+            transcribe: {
+              config: chosen,
+              keyStatus: await keyStatus(chosen.apiKey),
+              locality: speechLocality(chosen),
+              host: host(chosen),
+            },
+          }
+        : {}),
+      ...(config.roles.polish ? { polishModel: config.roles.polish } : {}),
+      polish: config.voice.polish,
+      mode: config.voice.mode,
+      sendOnRelease: config.voice.sendOnRelease,
+      ...(config.voice.language ? { language: config.voice.language } : {}),
+      vocabulary: config.voice.vocabulary,
+      hotkey: this.deps.hotkeyLabel?.() ?? '⌥Space',
+    };
+  }
+
+  /** A preset → a `desiide.speechModels` entry, made the `transcribe` role; the key to SecretStorage. */
+  private async saveVoiceModel(presetId: SpeechPresetId, model: string, baseUrl: string | undefined, key: string | undefined): Promise<void> {
+    const preset = speechPresetById(presetId);
+    const url = (baseUrl?.trim() || preset.baseUrl) ?? undefined;
+    const entry = SpeechModelConfig.safeParse({
+      id: preset.modelId,
+      kind: 'transcribe',
+      provider: preset.provider,
+      model,
+      ...(url ? { baseUrl: url } : {}),
+      ...(preset.keyRef ? { apiKey: preset.keyRef } : {}),
+      ...(preset.local ? { locality: 'local' } : {}),
+    });
+    if (!entry.success) {
+      this.notice('error', 'That server address isn\'t a valid URL, like http://localhost:8000/v1.');
+      return;
+    }
+    if (key && preset.keyRef) {
+      await this.deps.secrets.store(secretStorageKey(preset.keyRef), key);
+      this.deps.log.info(`Stored the key for ${preset.keyRef} in SecretStorage`);
+    }
+    const others = this.config().speechModels.filter((m) => m.id !== entry.data.id);
+    await this.deps.write('speechModels', [...others, entry.data]);
+    await this.deps.write('roles', { ...this.config().roles, transcribe: entry.data.id });
+    await this.afterChange();
+    this.notice(
+      'success',
+      preset.local
+        ? `Voice is set up with ${preset.label.toLowerCase()}. Hold ${this.deps.hotkeyLabel?.() ?? '⌥Space'} and talk.`
+        : `Voice is set up with ${preset.label}. Hold ${this.deps.hotkeyLabel?.() ?? '⌥Space'} and talk.`,
+    );
+  }
+
+  private async setVoice(m: Extract<SettingsToHost, { type: 'settings.setVoice' }>): Promise<void> {
+    const config = this.config();
+    if (m.polishModel && !config.models.some((x) => x.id === m.polishModel)) {
+      this.notice('error', `Unknown model: ${m.polishModel}.`);
+      return;
+    }
+    await this.deps.write('voice.polish', m.polish);
+    await this.deps.write('voice.mode', m.mode);
+    await this.deps.write('voice.sendOnRelease', m.sendOnRelease);
+    await this.deps.write('voice.language', m.language === '' ? undefined : m.language);
+    await this.deps.write('voice.vocabulary', m.vocabulary);
+    const roles: RolesConfig = { ...config.roles };
+    if (m.polishModel) roles.polish = m.polishModel;
+    else delete roles.polish;
+    await this.deps.write('roles', roles);
+    await this.afterChange();
+    this.notice('success', 'Voice settings saved.');
+  }
+
+  /** The Test button: a few seconds of audio through the real pipeline (transcribe + polish). */
+  private async testVoice(pcm: string): Promise<void> {
+    if (!this.deps.hasWorkspace()) {
+      this.deps.post({ type: 'settings.voiceTest', error: { message: 'Open a folder first: voice runs in the orchestrator, which needs one.' } });
+      return;
+    }
+    const sessionId = `settings-test-${Date.now()}`;
+    try {
+      await this.push(true);
+      await this.deps.orchestrator.request('voice.start', {
+        sessionId,
+        format: { encoding: 'pcm_s16le', sampleRate: 16_000, channels: 1 },
+      });
+      const step = 64_000; // base64 chars per message (multiple of 4)
+      for (let i = 0, seq = 0; i < pcm.length; i += step, seq++) {
+        await this.deps.orchestrator.request('voice.audio', { sessionId, seq, data: pcm.slice(i, i + step) });
+      }
+      const result = await this.deps.orchestrator.request('voice.stop', { sessionId });
+      this.deps.post({ type: 'settings.voiceTest', result });
+    } catch (err) {
+      const e = err as { message?: unknown; data?: { hint?: unknown } };
+      this.deps.post({
+        type: 'settings.voiceTest',
+        error: {
+          message: typeof e.message === 'string' ? e.message : errorMessage(err),
+          ...(typeof e.data?.hint === 'string' ? { hint: e.data.hint } : {}),
+        },
+      });
+    }
   }
 
   async postState(): Promise<void> {
@@ -222,6 +371,22 @@ export class SettingsService {
     } catch (err) {
       this.deps.log.debug(`Model health unavailable: ${errorMessage(err)}`);
     }
+  }
+
+  /**
+   * Every roles write goes through here: chat-role edits never drop the voice roles (`transcribe`,
+   * `speak` name speech models; `polish` stays while its chat model exists), and vice versa.
+   */
+  private async writeRoles(roles: RolesConfig, chatModels: readonly ModelConfig[]): Promise<void> {
+    const current = this.config().roles;
+    const ids = new Set(chatModels.map((m) => m.id));
+    const keep: RolesConfig = {};
+    if (current.transcribe) keep.transcribe = current.transcribe;
+    if (current.speak) keep.speak = current.speak;
+    if (current.polish && ids.has(current.polish)) keep.polish = current.polish;
+    const next = { ...keep, ...roles };
+    if (next.polish !== undefined && !ids.has(next.polish)) delete next.polish;
+    await this.deps.write('roles', next);
   }
 
   private async afterChange(): Promise<void> {
@@ -298,7 +463,7 @@ export class SettingsService {
       ? config.models
       : [...config.models, { id, provider: 'ollama' as const, model }];
     await this.deps.write('models', models);
-    await this.deps.write('roles', suggestRoles(models, { ...config.roles, cheap: id }));
+    await this.writeRoles(suggestRoles(models, { ...config.roles, cheap: id }), models);
     await this.afterChange();
     this.notice('success', `${model} is now your cheap model. It runs on your machine.`);
     await this.testModel(id);
@@ -336,7 +501,7 @@ export class SettingsService {
       ) as RolesConfig;
     }
     await this.deps.write('models', models);
-    await this.deps.write('roles', suggestRoles(models, roles));
+    await this.writeRoles(suggestRoles(models, roles), models);
     await this.afterChange();
     this.notice('success', `Saved ${model.id}.`);
     if (test) await this.testModel(model.id);
@@ -348,7 +513,10 @@ export class SettingsService {
       'models',
       config.models.filter((m) => m.id !== id),
     );
-    await this.deps.write('roles', rolesWithout(config.roles, id));
+    await this.writeRoles(
+      rolesWithout(config.roles, id),
+      config.models.filter((m) => m.id !== id),
+    );
     this.health.delete(id);
     await this.afterChange();
   }
@@ -382,7 +550,7 @@ export class SettingsService {
       this.notice('error', `Unknown model: ${unknown.join(', ')}.`);
       return;
     }
-    await this.deps.write('roles', roles);
+    await this.writeRoles(roles, this.config().models);
     await this.afterChange();
   }
 

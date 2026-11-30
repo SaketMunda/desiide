@@ -1,5 +1,9 @@
 import {
+  AudioChunk,
   JevPackState,
+  LanguageTag,
+  SpeechModelConfig,
+  VoiceResult,
   KnownPack,
   ModelConfig,
   ModelLocality,
@@ -14,7 +18,7 @@ import * as z from 'zod';
  * webview → host (`settings.setKey`), and the host only ever answers with `set` / `missing`.
  */
 
-export const SettingsSection = z.enum(['start', 'models', 'roles', 'jev', 'gating', 'project']);
+export const SettingsSection = z.enum(['start', 'models', 'roles', 'voice', 'jev', 'gating', 'project']);
 export type SettingsSection = z.infer<typeof SettingsSection>;
 
 export const ProviderPresetId = z.enum(['anthropic', 'openai', 'openrouter', 'gemini', 'custom']);
@@ -84,6 +88,82 @@ export const PROVIDER_PRESETS: readonly ProviderPreset[] = [
 export const presetById = (id: ProviderPresetId): ProviderPreset =>
   PROVIDER_PRESETS.find((p) => p.id === id) ?? ANTHROPIC_PRESET;
 
+// --- Voice (VOX-1, ADR-024) ---
+
+export const SpeechPresetId = z.enum(['deepgram', 'groq', 'openai', 'local']);
+export type SpeechPresetId = z.infer<typeof SpeechPresetId>;
+
+export interface SpeechPreset {
+  id: SpeechPresetId;
+  /** The `desiide.speechModels` id this preset writes. */
+  modelId: string;
+  label: string;
+  /** One line on why you'd pick it. */
+  blurb: string;
+  provider: SpeechModelConfig['provider'];
+  baseUrl?: string;
+  keyRef?: SecretRef;
+  /** Prefilled where we know a current model; always editable. */
+  defaultModel?: string;
+  modelPlaceholder: string;
+  keyUrlHint?: string;
+  local: boolean;
+}
+
+/** Speech-to-text choices in Settings → Voice. Cloud first: on-device isn't accurate enough yet. */
+export const SPEECH_PRESETS: readonly SpeechPreset[] = [
+  {
+    id: 'deepgram',
+    modelId: 'deepgram',
+    label: 'Deepgram',
+    blurb: 'Live words as you talk, very accurate on names. Recommended.',
+    provider: 'deepgram',
+    keyRef: 'secret:deepgram',
+    defaultModel: 'nova-3',
+    modelPlaceholder: 'nova-3',
+    keyUrlHint: 'console.deepgram.com → API Keys',
+    local: false,
+  },
+  {
+    id: 'groq',
+    modelId: 'groq-whisper',
+    label: 'Groq Whisper',
+    blurb: 'Whisper on very fast hardware. Cheap; your words appear when you let go.',
+    provider: 'openai-compatible',
+    baseUrl: 'https://api.groq.com/openai/v1',
+    keyRef: 'secret:groq',
+    defaultModel: 'whisper-large-v3-turbo',
+    modelPlaceholder: 'whisper-large-v3-turbo',
+    keyUrlHint: 'console.groq.com → API Keys',
+    local: false,
+  },
+  {
+    id: 'openai',
+    modelId: 'openai-transcribe',
+    label: 'OpenAI',
+    blurb: "OpenAI's transcription models.",
+    provider: 'openai-compatible',
+    baseUrl: 'https://api.openai.com/v1',
+    keyRef: 'secret:openai',
+    modelPlaceholder: 'a transcription model id from your OpenAI account',
+    keyUrlHint: 'platform.openai.com → API keys',
+    local: false,
+  },
+  {
+    id: 'local',
+    modelId: 'local-whisper',
+    label: 'On this computer',
+    blurb: 'A local Whisper server (OpenAI-compatible). Audio never leaves your machine.',
+    provider: 'openai-compatible',
+    baseUrl: 'http://localhost:8000/v1',
+    modelPlaceholder: 'the model your server expects, e.g. Systran/faster-whisper-large-v3',
+    local: true,
+  },
+];
+
+export const speechPresetById = (id: SpeechPresetId): SpeechPreset =>
+  SPEECH_PRESETS.find((p) => p.id === id) ?? (SPEECH_PRESETS[0] as SpeechPreset);
+
 export const KeyStatus = z.enum(['set', 'missing', 'none']);
 export type KeyStatus = z.infer<typeof KeyStatus>;
 
@@ -139,6 +219,26 @@ export const SettingsState = z.object({
     /** `.desiide/project.json` exists but couldn't be parsed; saving would overwrite it. */
     invalid: z.boolean(),
   }),
+  voice: z.object({
+    /** The speech-to-text model in use (the `transcribe` role, or the only one). */
+    transcribe: z
+      .object({
+        config: SpeechModelConfig,
+        keyStatus: KeyStatus,
+        locality: ModelLocality,
+        /** Where audio goes, for the "your audio goes to" line. */
+        host: z.string(),
+      })
+      .optional(),
+    /** Chat model id that polishes; absent = the cheap role. */
+    polishModel: z.string().optional(),
+    polish: z.boolean(),
+    mode: z.enum(['hold', 'toggle']),
+    sendOnRelease: z.boolean(),
+    language: z.string().optional(),
+    vocabulary: z.array(z.string()),
+    hotkey: z.string(),
+  }),
   problems: z.array(z.string()),
 });
 export type SettingsState = z.infer<typeof SettingsState>;
@@ -184,6 +284,26 @@ export const SettingsToHost = z.discriminatedUnion('type', [
     sensitiveGlobs: z.array(z.string().trim().min(1).max(512)).max(200),
   }),
   z.strictObject({ type: z.literal('settings.tryIt') }),
+  /** Save a speech-to-text model from a preset and make it the `transcribe` role. */
+  z.strictObject({
+    type: z.literal('settings.saveVoiceModel'),
+    preset: SpeechPresetId,
+    model: z.string().trim().min(1).max(200),
+    baseUrl: z.string().trim().max(2048).optional(),
+    key: KeyValue.optional(),
+  }),
+  z.strictObject({
+    type: z.literal('settings.setVoice'),
+    polish: z.boolean(),
+    /** Empty = the cheap role. */
+    polishModel: z.string().max(128),
+    mode: z.enum(['hold', 'toggle']),
+    sendOnRelease: z.boolean(),
+    language: z.union([LanguageTag, z.literal('')]),
+    vocabulary: z.array(z.string().trim().min(1).max(64)).max(500),
+  }),
+  /** A short recording from the Test button (16 kHz mono PCM, ≤ 6 s). Never stored. */
+  z.strictObject({ type: z.literal('settings.testVoice'), pcm: AudioChunk }),
   z.strictObject({ type: z.literal('settings.openJson') }),
 ]);
 export type SettingsToHost = z.infer<typeof SettingsToHost>;
@@ -205,6 +325,11 @@ export const SettingsToWebview = z.discriminatedUnion('type', [
     error: z.string().optional(),
   }),
   z.object({ type: z.literal('settings.jevTest'), result: HealthResult }),
+  z.object({
+    type: z.literal('settings.voiceTest'),
+    result: VoiceResult.optional(),
+    error: z.object({ message: z.string(), hint: z.string().optional() }).optional(),
+  }),
   z.object({
     type: z.literal('settings.notice'),
     level: z.enum(['info', 'success', 'warn', 'error']),

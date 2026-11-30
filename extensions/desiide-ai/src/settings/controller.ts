@@ -129,6 +129,7 @@ export class SettingsController implements vscode.Disposable {
       write: writeSetting,
       secrets: context.secrets,
       redactSalt: () => ensureRedactSalt(context.workspaceState),
+      hotkeyLabel: () => (process.platform === 'darwin' ? '⌥Space' : 'Ctrl+Alt+Space'),
       hasWorkspace: () => firstFolder() !== undefined,
       orchestrator: opts.orchestrator,
       project: {

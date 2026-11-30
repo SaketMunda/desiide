@@ -39,7 +39,7 @@ const RESULT = {
 };
 const CHIP = { ref: { type: 'file', path: 'src/cart/total.ts' }, label: 'total.ts', detail: 'src/cart/total.ts', chars: 1200 };
 
-async function openPanel(browser, theme, { setup = SETUP, reducedMotion = false, grantMic = true } = {}) {
+async function openPanel(browser, theme, { setup = SETUP, reducedMotion = false, grantMic = true, view = 'panel', settingsState } = {}) {
   const t = themeByName(theme);
   const context = await browser.newContext({
     viewport: { width: 400, height: 700 },
@@ -63,7 +63,7 @@ async function openPanel(browser, theme, { setup = SETUP, reducedMotion = false,
         body: `<!doctype html><html><head><meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="${csp}">
 <link rel="stylesheet" href="/dist/codicons/codicon.css"><link rel="stylesheet" href="/dist/webview/main.css">
-<link rel="stylesheet" href="/colors.css"></head><body class="${t.bodyClass}"><div id="root" data-view="panel"></div>
+<link rel="stylesheet" href="/colors.css"></head><body class="${t.bodyClass}"><div id="root" data-view="${view}"></div>
 <script type="module" nonce="${nonce}" src="/dist/webview/main.js"></script></body></html>`,
       });
     }
@@ -71,14 +71,20 @@ async function openPanel(browser, theme, { setup = SETUP, reducedMotion = false,
     const file = join(root, url.pathname);
     return route.fulfill({ contentType: types[extname(file)] ?? 'application/octet-stream', body: readFileSync(file) });
   });
-  await page.addInitScript((setup) => {
+  await page.addInitScript(({ setup, view, settingsState }) => {
     const reply = (m) => setTimeout(() => window.postMessage(m, '*'));
     let saved;
     window.__posted = [];
     window.acquireVsCodeApi = () => ({
       postMessage: (m) => {
         window.__posted.push(m);
-        if (m.type === 'ready') {
+        if (m.type === 'settings.ready') {
+          reply({ type: 'settings.state', state: settingsState });
+          reply({ type: 'settings.show', section: 'voice' });
+        }
+        if (m.type === 'ready' && view === 'settings') {
+          reply({ type: 'init', view, devMode: false, showcase: false });
+        } else if (m.type === 'ready') {
           reply({ type: 'init', view: 'panel', devMode: false, showcase: false });
           reply({ type: 'prompt.restore', draft: { text: 'Please', chips: [] }, history: [] });
           reply({
@@ -94,9 +100,9 @@ async function openPanel(browser, theme, { setup = SETUP, reducedMotion = false,
       setState: (s) => (saved = s),
     });
     window.__send = (m) => window.postMessage(m, '*');
-  }, setup);
+  }, { setup, view, settingsState });
   await page.goto(`${origin}/index.html`);
-  await page.waitForSelector('.dz-mic');
+  await page.waitForSelector(view === 'settings' ? '.ds-voice-presets' : '.dz-mic');
   return { page, context, requests, violations };
 }
 
@@ -217,6 +223,53 @@ try {
     assert.match(await page.textContent('.dz-voice--error'), /Privacy & Security → Microphone/);
     assert.equal((await posted(page, 'voice.micProblem'))[0]?.problem, 'denied');
     assert.equal((await posted(page, 'voice.cancel')).length, 1);
+    await context.close();
+  }
+
+  // Settings → Voice: pick a service, record the 4 s test with the (fake) mic, see raw vs tidied.
+  {
+    const settingsState = {
+      workspace: true,
+      models: [],
+      roles: {},
+      jev: { enabled: false, keyStatus: 'none', redactPaths: false },
+      gating: { mode: 'conservative', warnings: [], denyList: [], defaultSensitiveGlobs: [] },
+      project: { sensitiveGlobs: [], detected: {}, invalid: false },
+      voice: {
+        transcribe: {
+          config: { id: 'deepgram', kind: 'transcribe', provider: 'deepgram', model: 'nova-3', apiKey: 'secret:deepgram' },
+          keyStatus: 'set',
+          locality: 'cloud',
+          host: 'api.deepgram.com',
+        },
+        polish: true,
+        mode: 'hold',
+        sendOnRelease: false,
+        vocabulary: ['Desiide'],
+        hotkey: '⌥Space',
+      },
+      problems: [],
+    };
+    const { page, context, violations } = await openPanel(browser, 'desiide-midnight', { view: 'settings', settingsState });
+    assert.ok(await page.$('.ds-voice-preset.is-on >> text=Deepgram'));
+    assert.match(await page.textContent('.ds-voice-where'), /goes to Deepgram while you talk/);
+    await page.click('.ds-voice-preset >> text=On this computer');
+    assert.match(await page.textContent('.ds-voice-where'), /stays on this computer/);
+    await page.click('.ds-voice-preset >> text=Deepgram');
+    await page.click('button:has-text("Say something")');
+    await page.waitForSelector('button:has-text("Listening…")');
+    await page.waitForFunction(() => window.__posted.some((m) => m.type === 'settings.testVoice'), null, { timeout: 8000 });
+    const pcm = (await posted(page, 'settings.testVoice'))[0].pcm;
+    const bytes = atob(pcm).length;
+    assert.ok(bytes > 3.5 * 32_000 && bytes <= 4.2 * 32_000, `~4 s of 16 kHz PCM, got ${bytes} bytes`);
+    await page.evaluate((result) => window.__send({ type: 'settings.voiceTest', result }), {
+      ...RESULT,
+      raw: 'um hello desiide so like fix the uh cart total',
+      text: 'Hello Desiide, fix the cart total.',
+    });
+    await page.waitForSelector('.ds-voice-result >> text=Hello Desiide, fix the cart total.');
+    await page.screenshot({ path: join(shots, 'voice-settings.png'), fullPage: true });
+    assert.deepEqual(violations, []);
     await context.close();
   }
 

@@ -135,12 +135,14 @@ describe('page helpers', () => {
       models: [{ locality: 'local' }],
       roles: { cheap: 'x' },
       jev: { enabled: false },
+      voice: { transcribe: { keyStatus: 'set' } },
     } as unknown as SettingsState;
     expect(onboardingProgress(state)).toEqual({
       hasModel: true,
       hasLocal: true,
       hasCloud: false,
       rolesSet: true,
+      voiceOn: true,
       jevOn: false,
     });
     const broken = {
