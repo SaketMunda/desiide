@@ -8,6 +8,7 @@ import type {
   SettingsState,
 } from '../../shared/settings.ts';
 import { useBridge } from '../bridge.ts';
+import type { VoiceTest } from './VoiceSection.tsx';
 
 export interface Notice {
   id: number;
@@ -22,6 +23,8 @@ export interface SettingsStore {
   tests: Record<string, { testing: boolean; result?: HealthResult }>;
   preview: { pack: KnownPack; loading: boolean; state?: JevPackState; error?: string } | undefined;
   jevTest: { loading: boolean; result?: HealthResult } | undefined;
+  /** Settings → Voice "Say something" (VOX-1). */
+  voiceTest: VoiceTest | undefined;
   notices: Notice[];
 }
 
@@ -36,6 +39,7 @@ export function useSettingsStore() {
     tests: {},
     preview: undefined,
     jevTest: undefined,
+    voiceTest: undefined,
     notices: [],
   });
 
@@ -72,6 +76,17 @@ export function useSettingsStore() {
           };
         case 'settings.jevTest':
           return { ...s, jevTest: { loading: false, result: m.result } };
+        case 'settings.voiceTest':
+          return {
+            ...s,
+            voiceTest: m.result
+              ? { phase: 'done', result: m.result }
+              : {
+                  phase: 'error',
+                  message: m.error?.message ?? 'The test failed.',
+                  ...(m.error?.hint ? { hint: m.error.hint } : {}),
+                },
+          };
         case 'settings.notice':
           return {
             ...s,

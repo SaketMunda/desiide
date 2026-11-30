@@ -35,6 +35,15 @@ export function fakeSettingsDeps(opts: {
         redactPaths: settings.get('jev.redactPaths'),
       },
       gating: { mode: settings.get('gating.mode'), thresholds: settings.get('gating.thresholds') },
+      speechModels: settings.get('speechModels'),
+      voice: {
+        language: settings.get('voice.language'),
+        vocabulary: settings.get('voice.vocabulary'),
+        polish: settings.get('voice.polish'),
+        polishTimeoutMs: settings.get('voice.polishTimeoutMs'),
+        sendOnRelease: settings.get('voice.sendOnRelease'),
+        mode: settings.get('voice.mode'),
+      },
     }),
     write: (key, value) => {
       writes.push([key, value]);

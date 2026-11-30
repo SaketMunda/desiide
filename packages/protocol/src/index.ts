@@ -10,3 +10,4 @@ export * from './reasons.ts';
 export * from './task.ts';
 export * from './tools.ts';
 export * from './version.ts';
+export * from './voice.ts';

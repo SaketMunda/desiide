@@ -1,6 +1,7 @@
 import * as z from 'zod';
 import { Id, SecretRef } from './common.ts';
 import { ModelConfig } from './models.ts';
+import { SpeechModelConfig, VoiceConfig } from './voice.ts';
 
 /** `.desiide/project.json`. Tolerant: unknown keys are ignored so newer files still load. */
 export const ProjectConfig = z.object({
@@ -15,6 +16,12 @@ export const RolesConfig = z.strictObject({
   cheap: Id.optional(),
   strong: Id.optional(),
   reviewer: Id.optional(),
+  /** Voice (ADR-024): a `speechModels` id of kind `transcribe`. */
+  transcribe: Id.optional(),
+  /** Voice: the chat model that polishes transcripts; unset = the `cheap` role. */
+  polish: Id.optional(),
+  /** Voice (VOX-2): a `speechModels` id of kind `speak`. */
+  speak: Id.optional(),
 });
 export type RolesConfig = z.infer<typeof RolesConfig>;
 
@@ -46,6 +53,9 @@ export const DesiideConfig = z.strictObject({
   roles: RolesConfig.prefault({}),
   jev: JevConfig.prefault({}),
   gating: GatingConfig.prefault({}),
+  /** Speech-to-text and text-to-speech models (ADR-024). */
+  speechModels: z.array(SpeechModelConfig).default([]),
+  voice: VoiceConfig.prefault({}),
 });
 export type DesiideConfig = z.infer<typeof DesiideConfig>;
 export type DesiideConfigInput = z.input<typeof DesiideConfig>;

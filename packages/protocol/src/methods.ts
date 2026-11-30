@@ -15,6 +15,7 @@ import { ModelErrorKind, ModelInfo } from './models.ts';
 import { PolicyOutcome } from './reasons.ts';
 import { TaskInput, TaskSummary } from './task.ts';
 import { SemVer } from './version.ts';
+import { AudioChunk, AudioFormat, VoicePartial, VoiceResult, VoiceVocabulary } from './voice.ts';
 
 /** Requests are strict (unknown params rejected); results are tolerant (unknown fields stripped). */
 
@@ -110,6 +111,24 @@ export const ClientMethods = {
     }),
   },
   'config.update': { params: DesiideConfig, result: Ack },
+  // --- Voice (ADR-024, VOX-1). One session per utterance; audio is never persisted. ---
+  'voice.start': {
+    params: z.strictObject({
+      sessionId: Id,
+      format: AudioFormat,
+      vocabulary: VoiceVocabulary.prefault({}),
+    }),
+    result: Ack,
+  },
+  /** One chunk of PCM, in order (`seq` from 0). */
+  'voice.audio': {
+    params: z.strictObject({ sessionId: Id, seq: z.int().nonnegative(), data: AudioChunk }),
+    result: Ack,
+  },
+  /** The person let go: finish transcribing, polish, return the text. */
+  'voice.stop': { params: z.strictObject({ sessionId: Id }), result: VoiceResult },
+  /** Drop the session and its audio without transcribing further. */
+  'voice.cancel': { params: z.strictObject({ sessionId: Id }), result: Ack },
   'health.ping': {
     params: Empty,
     result: z.object({ ok: z.literal(true), uptimeMs: z.int().nonnegative() }),
@@ -129,6 +148,8 @@ export const ServerMethods = {
 export const ServerNotifications = {
   'task.event': TaskEvent,
   log: LogNotification,
+  /** Live transcript of a voice session (streaming transcribers only). */
+  'voice.partial': VoicePartial,
 } as const;
 
 export type ClientMethod = keyof typeof ClientMethods;

@@ -1,0 +1,147 @@
+{
+  "about": "VOX-1 AC1/AC2 dictation script: 20 utterances as people actually talk (fillers, self-corrections, code names, paths). `say` is what to read aloud, naturally; `expected` is what should land in the Prompt Box after transcribe + polish. `identifiers` must come out exactly. The vocabulary matches the cart sample repo the demo uses.",
+  "vocabulary": {
+    "files": [
+      "src/cart/total.ts",
+      "src/cart/total.test.ts",
+      "src/checkout/checkout.ts",
+      "src/auth/session.ts",
+      "src/api/users.ts",
+      "README.md",
+      "package.json"
+    ],
+    "symbols": [
+      "cartTotal",
+      "roundCents",
+      "applyDiscount",
+      "getSession",
+      "refreshToken",
+      "fetchUsers",
+      "userId",
+      "CheckoutForm"
+    ],
+    "words": ["Desiide", "Jev"]
+  },
+  "utterances": [
+    {
+      "id": "01",
+      "say": "um so fix the uh rounding bug in cart total",
+      "expected": "Fix the rounding bug in cartTotal.",
+      "identifiers": ["cartTotal"]
+    },
+    {
+      "id": "02",
+      "say": "open the cart file, no wait, the checkout file, and add a loading state",
+      "expected": "Open the checkout file and add a loading state.",
+      "identifiers": []
+    },
+    {
+      "id": "03",
+      "say": "write tests for round cents in total dot test dot ts",
+      "expected": "Write tests for roundCents in @src/cart/total.test.ts.",
+      "identifiers": ["roundCents", "@src/cart/total.test.ts"]
+    },
+    {
+      "id": "04",
+      "say": "so like the get session function is like returning null when the token expires can you look at that",
+      "expected": "The getSession function is returning null when the token expires. Can you look at that?",
+      "identifiers": ["getSession"]
+    },
+    {
+      "id": "05",
+      "say": "rename user underscore id to user id camel case everywhere",
+      "expected": "Rename user_id to userId everywhere.",
+      "identifiers": ["user_id", "userId"]
+    },
+    {
+      "id": "06",
+      "say": "add a refresh token call before fetch users retries",
+      "expected": "Add a refreshToken call before fetchUsers retries.",
+      "identifiers": ["refreshToken", "fetchUsers"]
+    },
+    {
+      "id": "07",
+      "say": "uh make the checkout form button disabled while it's submitting",
+      "expected": "Make the CheckoutForm button disabled while it's submitting.",
+      "identifiers": ["CheckoutForm"]
+    },
+    {
+      "id": "08",
+      "say": "explain what apply discount does, actually no, explain cart total",
+      "expected": "Explain cartTotal.",
+      "identifiers": ["cartTotal"]
+    },
+    {
+      "id": "09",
+      "say": "update the readme with how to run the tests",
+      "expected": "Update @README.md with how to run the tests.",
+      "identifiers": ["@README.md"]
+    },
+    {
+      "id": "10",
+      "say": "three things first fix the lint errors second run the tests third tell me what failed",
+      "expected": "Three things: first, fix the lint errors; second, run the tests; third, tell me what failed.",
+      "identifiers": []
+    },
+    {
+      "id": "11",
+      "say": "you know the users api it's slow can we cache it for like thirty seconds",
+      "expected": "The users API is slow. Can we cache it for thirty seconds?",
+      "identifiers": []
+    },
+    {
+      "id": "12",
+      "say": "bump the version in package dot json to one point two point zero",
+      "expected": "Bump the version in @package.json to 1.2.0.",
+      "identifiers": ["@package.json", "1.2.0"]
+    },
+    {
+      "id": "13",
+      "say": "hmm why is apply discount called twice when the cart is empty",
+      "expected": "Why is applyDiscount called twice when the cart is empty?",
+      "identifiers": ["applyDiscount"]
+    },
+    {
+      "id": "14",
+      "say": "add error handling to fetch users so a four oh four returns an empty list",
+      "expected": "Add error handling to fetchUsers so a 404 returns an empty list.",
+      "identifiers": ["fetchUsers", "404"]
+    },
+    {
+      "id": "15",
+      "say": "keep it on my machine please just a small change in session dot ts",
+      "expected": "Keep it on my machine, please. Just a small change in @src/auth/session.ts.",
+      "identifiers": ["@src/auth/session.ts"]
+    },
+    {
+      "id": "16",
+      "say": "can you uh can you split the checkout function into smaller pieces",
+      "expected": "Can you split the checkout function into smaller pieces?",
+      "identifiers": []
+    },
+    {
+      "id": "17",
+      "say": "use round cents in cart total instead of math dot round",
+      "expected": "Use roundCents in cartTotal instead of Math.round.",
+      "identifiers": ["roundCents", "cartTotal", "Math.round"]
+    },
+    {
+      "id": "18",
+      "say": "ask Jev to route this to the cloud model it touches billing",
+      "expected": "Ask Jev to route this to the cloud model; it touches billing.",
+      "identifiers": ["Jev"]
+    },
+    {
+      "id": "19",
+      "say": "delete the unused imports in users dot ts but don't touch anything else",
+      "expected": "Delete the unused imports in @src/api/users.ts, but don't touch anything else.",
+      "identifiers": ["@src/api/users.ts"]
+    },
+    {
+      "id": "20",
+      "say": "okay that's it thanks Desiide",
+      "expected": "Okay, that's it. Thanks, Desiide.",
+      "identifiers": ["Desiide"]
+    }
+  ]
+}

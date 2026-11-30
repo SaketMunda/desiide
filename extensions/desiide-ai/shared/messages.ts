@@ -1,5 +1,4 @@
 import {
-  ContextRef,
   Id,
   Preference,
   TaskState,
@@ -9,6 +8,8 @@ import {
 } from '@desiide/protocol';
 import * as z from 'zod';
 import { DecisionsToHost, DecisionsToWebview } from './decisions/model.ts';
+import { PromptChip } from './prompt.ts';
+import { VoiceToHost, VoiceToWebview } from './voice/model.ts';
 import { ApprovalAnswer, FileDecision, ProposalReview } from './review/model.ts';
 import { SettingsToHost, SettingsToWebview } from './settings.ts';
 
@@ -35,17 +36,7 @@ export type WebviewCommand = z.infer<typeof WebviewCommand>;
 
 // --- Prompt Box (UI-2) ---
 
-/** A context attachment shown as a chip. `ref` is exactly what goes into `task.create`. */
-export const PromptChip = z.strictObject({
-  ref: ContextRef,
-  /** Short text on the chip, e.g. `app.ts:12-30`. */
-  label: z.string().min(1).max(200),
-  /** Tooltip: the full workspace path. */
-  detail: z.string().max(4096),
-  /** Characters of context this chip adds, for the token estimate. Absent when unknown. */
-  chars: z.int().nonnegative().optional(),
-});
-export type PromptChip = z.infer<typeof PromptChip>;
+export { PromptChip };
 
 /** The routing selector. `auto` lets Jev choose (no `workflowOverride`). */
 export const WorkflowChoice = z.union([z.literal('auto'), WorkflowOption]);
@@ -173,6 +164,7 @@ export const WebviewToExtension = z.discriminatedUnion('type', [
   /** Show a decision in the Decisions view (UI-5 renders it). */
   z.strictObject({ type: z.literal('decision.open'), decisionId: Id }),
   ...DecisionsToHost,
+  ...VoiceToHost,
   ...SettingsToHost.options,
 ]);
 export type WebviewToExtension = z.infer<typeof WebviewToExtension>;
@@ -239,6 +231,7 @@ export const ExtensionToWebview = z.discriminatedUnion('type', [
     replay: z.boolean().optional(),
   }),
   ...DecisionsToWebview,
+  ...VoiceToWebview,
   ...SettingsToWebview.options,
 ]);
 export type ExtensionToWebview = z.infer<typeof ExtensionToWebview>;

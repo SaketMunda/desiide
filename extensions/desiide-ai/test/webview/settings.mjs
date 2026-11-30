@@ -64,6 +64,7 @@ function baseState() {
       detected: { testCommand: 'pnpm test', lintCommand: 'pnpm lint' },
       invalid: false,
     },
+    voice: { polish: true, mode: 'hold', sendOnRelease: false, vocabulary: [], hotkey: '⌥Space' },
     problems: [],
   };
 }

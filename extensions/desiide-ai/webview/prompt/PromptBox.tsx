@@ -25,6 +25,9 @@ import {
   type HistoryCursor,
   type MentionQuery,
 } from './logic.ts';
+import { insertDictation } from '../voice/state.ts';
+import { useVoice } from '../voice/useVoice.ts';
+import { VoiceStrip } from '../voice/VoiceStrip.tsx';
 
 const MAX_LINES = 12;
 const DRAFT_SAVE_MS = 300;
@@ -223,8 +226,40 @@ export function PromptBox({ stream, hasTasks = false }: PromptBoxProps = {}) {
   const running = active.length > 0;
   const canSend = text.trim().length > 0 && !sending;
 
-  const submit = () => {
-    if (!canSend) return;
+  // Voice (VOX-1): what you said lands at the caret, files you named become chips.
+  const textRef = useRef(text);
+  textRef.current = text;
+  const submitRef = useRef<(instruction?: string) => void>(() => undefined);
+  const [settling, setSettling] = useState(false);
+  const [announce, setAnnounce] = useState('');
+  const voice = useVoice(({ text: spoken, chips: spokenChips, result }, setup) => {
+    const el = input.current;
+    const current = textRef.current;
+    const selection = el
+      ? { start: el.selectionStart, end: el.selectionEnd }
+      : { start: current.length, end: current.length };
+    const next = insertDictation(current, selection, spoken);
+    if (spokenChips.length > 0) setChips((c) => spokenChips.reduce(addChip, c));
+    replaceText(next.text, next.caret);
+    focusInput(el, next.caret);
+    setSettling(true);
+    setAnnounce(spoken.trim() ? `Added: ${spoken.trim()}` : '');
+    setNotice(
+      !result.polished && (result.polishSkipped === 'timeout' || result.polishSkipped === 'error')
+        ? {
+            tone: 'info',
+            text: 'Used your words as-is (the cleanup took too long or went off-script).',
+          }
+        : spoken.trim() === ''
+          ? { tone: 'info', text: "Didn't catch anything. Try again a little closer to the mic." }
+          : undefined,
+    );
+    if (setup.sendOnRelease && next.text.trim()) submitRef.current(next.text);
+  });
+  const listening = voice.state.kind === 'starting' || voice.state.kind === 'listening';
+
+  const submit = (instruction = text) => {
+    if (instruction.trim().length === 0 || sending) return;
     if (!hasModels) {
       setNotice({ tone: 'info', text: 'Connect a model before sending a task.' });
       return;
@@ -233,12 +268,14 @@ export function PromptBox({ stream, hasTasks = false }: PromptBoxProps = {}) {
     setNotice(undefined);
     post({
       type: 'prompt.submit',
-      instruction: text,
+      instruction,
       chips,
       preference,
       workflow: effectiveWorkflow,
     });
   };
+
+  submitRef.current = submit;
 
   const onKeyDown = (e: KeyboardEvent) => {
     const el = e.currentTarget as HTMLTextAreaElement;
@@ -396,7 +433,25 @@ export function PromptBox({ stream, hasTasks = false }: PromptBoxProps = {}) {
           </ul>
         )}
 
-        <div class="desiide-prompt__input-wrap">
+        <VoiceStrip
+          state={voice.state}
+          setup={voice.setup}
+          onStop={() => voice.toggle(false)}
+          onCancel={voice.cancel}
+          onDismiss={voice.dismiss}
+          onRetry={() => {
+            voice.dismiss();
+            voice.toggle(false);
+          }}
+          onSetup={() => {
+            voice.dismiss();
+            post({ type: 'command', command: 'desiide.openSettings' });
+          }}
+        />
+        <div
+          class={`desiide-prompt__input-wrap${settling ? ' dz-landed' : ''}`}
+          onAnimationEnd={() => setSettling(false)}
+        >
           {popupOpen && (
             <ul
               class="desiide-prompt__mentions"
@@ -439,7 +494,13 @@ export function PromptBox({ stream, hasTasks = false }: PromptBoxProps = {}) {
             class="desiide-prompt__input"
             rows={1}
             value={text}
-            placeholder={running ? 'Queue another task…' : 'Describe a change. @ to attach context'}
+            placeholder={
+              running
+                ? 'Queue another task…'
+                : voice.setup.ready
+                  ? `Say it (hold ${voice.setup.hotkey}) or type it. @ to attach context`
+                  : 'Describe a change. @ to attach context'
+            }
             aria-label="Prompt"
             aria-describedby="desiide-prompt-hint"
             aria-autocomplete="list"
@@ -462,6 +523,9 @@ export function PromptBox({ stream, hasTasks = false }: PromptBoxProps = {}) {
             onCompositionStart={() => (composing.current = true)}
             onCompositionEnd={() => (composing.current = false)}
           />
+          <span class="desiide-visually-hidden" role="status" aria-live="polite">
+            {announce}
+          </span>
           <span id="desiide-prompt-hint" class="desiide-visually-hidden">
             Enter sends, Shift+Enter adds a new line, @ attaches a file, folder, selection or diff.
           </span>
@@ -499,6 +563,31 @@ export function PromptBox({ stream, hasTasks = false }: PromptBoxProps = {}) {
           </span>
           {config?.mock && <Badge tone="ai">mock</Badge>}
           <span class="desiide-prompt__spacer" />
+          <button
+            type="button"
+            class={`dz-mic${listening ? ' is-live' : ''}${voice.setup.ready ? '' : ' is-unset'}`}
+            aria-label={listening ? 'Finish dictation' : `Talk to Desiide (${voice.setup.hotkey})`}
+            aria-pressed={listening}
+            title={
+              voice.setup.ready
+                ? `Hold to talk, or tap for hands-free (${voice.setup.hotkey})`
+                : 'Set up voice to talk to Desiide'
+            }
+            disabled={voice.state.kind === 'finishing'}
+            onPointerDown={(e) => {
+              e.preventDefault();
+              voice.toggle(true);
+            }}
+            onPointerUp={() => voice.release()}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                if (!e.repeat) voice.toggle(false);
+              }
+            }}
+          >
+            <Codicon name={listening ? 'mic-filled' : 'mic'} />
+          </button>
           {running && (
             <Button
               variant={canSend ? 'secondary' : 'primary'}
@@ -515,7 +604,7 @@ export function PromptBox({ stream, hasTasks = false }: PromptBoxProps = {}) {
             </Button>
           ) : (
             (!running || canSend) && (
-              <Button icon={running ? 'add' : 'send'} disabled={!canSend} onClick={submit}>
+              <Button icon={running ? 'add' : 'send'} disabled={!canSend} onClick={() => submit()}>
                 {running ? 'Queue' : 'Send'}
               </Button>
             )
@@ -535,8 +624,9 @@ export function PromptBox({ stream, hasTasks = false }: PromptBoxProps = {}) {
   );
 }
 
-function focusInput(el: HTMLTextAreaElement | null): void {
+function focusInput(el: HTMLTextAreaElement | null, caret?: number): void {
   if (!el) return;
   el.focus();
-  el.setSelectionRange(el.value.length, el.value.length);
+  const at = caret ?? el.value.length;
+  el.setSelectionRange(at, at);
 }

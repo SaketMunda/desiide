@@ -23,6 +23,8 @@ export interface PromptSettings {
 }
 
 /** Validates settings entry by entry: one bad model entry doesn't hide the good ones. */
+const SPEECH_ROLES = new Set(['transcribe', 'speak']);
+
 export function parsePromptSettings(raw: RawPromptSettings): PromptSettings {
   const problems: string[] = [];
   const models: ModelConfig[] = [];
@@ -41,6 +43,8 @@ export function parsePromptSettings(raw: RawPromptSettings): PromptSettings {
   const roles: RolesConfig = {};
   for (const [role, id] of Object.entries(rolesParsed.success ? rolesParsed.data : {})) {
     if (id === undefined) continue;
+    // Speech roles name `desiide.speechModels` entries; the settings reader checks those (VOX-1).
+    if (SPEECH_ROLES.has(role)) continue;
     if (ids.has(id)) roles[role as ModelRole] = id;
     else problems.push(`desiide.roles.${role} points to unknown model "${id}"`);
   }

@@ -117,6 +117,16 @@ export class PromptController implements vscode.Disposable {
     return undefined;
   }
 
+  /** Voice (VOX-1): open editors' paths, active first (names only, for the transcriber's vocabulary). */
+  openEditorPaths(): string[] {
+    return this.openEditors();
+  }
+
+  /** Voice: a workspace file's size, or undefined when it doesn't exist (chips for spoken @files). */
+  sizeOf(path: string): Promise<number | undefined> {
+    return this.fileSize(path);
+  }
+
   onFallbackToMock(): void {
     this.log.info(
       'The task engine is not available yet (task.create not implemented); using the mock client.',

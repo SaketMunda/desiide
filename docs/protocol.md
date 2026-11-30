@@ -27,8 +27,12 @@ JSON-RPC 2.0 over stdio (ADR-003). Every schema lives in [`packages/protocol`](.
 | `jev.preview` | `{pack: KnownPack}` | `{state: JevPackState}` | A sample payload for the settings page. Metadata only. |
 | `decisions.list` | `{taskId?, pack?, outcome?, limit=50 (≤500), cursor?}` | `{decisions: DecisionRecord[], nextCursor?}` | |
 | `decisions.replay` | `{id}` | `{record, rules: EngineRun, jev?: EngineRun, jevError?, differs}` | |
-| `config.update` | `DesiideConfig` (`models[], roles, jev, gating`) | `{ok: true}` | A full snapshot of the `desiide.*` settings. API keys are `secret:` refs only. |
+| `config.update` | `DesiideConfig` (`models[], roles, jev, gating, speechModels[], voice`) | `{ok: true}` | A full snapshot of the `desiide.*` settings. API keys are `secret:` refs only. |
 | `health.ping` | `{}` | `{ok: true, uptimeMs}` | |
+| `voice.start` | `{sessionId, format: AudioFormat, vocabulary?: {files[], symbols[]}}` | `{ok: true}` | Opens a dictation session (ADR-024). `format` is 16-bit mono PCM. `vocabulary` holds **names only** (paths, symbols), never contents. Fails with an actionable message when no `transcribe` model is set. |
+| `voice.audio` | `{sessionId, seq, data: base64}` | `{ok: true}` | PCM chunks in order. Audio is held in memory only, never written or logged, and dropped when the session ends. Sessions stop at 300 s. |
+| `voice.stop` | `{sessionId}` | `VoiceResult {raw, text, polished, polishSkipped?, timings, models}` | Finishes transcription, then polishes with the `polish` role (else `cheap`), using only the vocabulary. Polish failure or timeout → `text = raw`. |
+| `voice.cancel` | `{sessionId}` | `{ok: true}` | Drops the session and its audio. |
 
 ## Reverse requests: orchestrator → extension
 
@@ -44,6 +48,7 @@ There is deliberately no `workspace.applyEdit`: the extension applies edits itse
 |---|---|
 | `task.event` | `TaskEvent`, see below |
 | `log` | `{level: debug\|info\|warn\|error, message, ts, fields?}` |
+| `voice.partial` | `{sessionId, text}`: the live transcript while the person talks (streaming transcribers only). |
 
 ### `task.event` types
 

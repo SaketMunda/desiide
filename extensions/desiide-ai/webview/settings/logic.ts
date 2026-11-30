@@ -169,6 +169,8 @@ export interface OnboardingProgress {
   hasLocal: boolean;
   hasCloud: boolean;
   rolesSet: boolean;
+  /** A speech-to-text model with its key (VOX-1). */
+  voiceOn: boolean;
   jevOn: boolean;
 }
 
@@ -182,6 +184,7 @@ export function onboardingProgress(s: SettingsState): OnboardingProgress {
     hasLocal: s.models.some((m) => m.locality === 'local' && working(m)),
     hasCloud: s.models.some((m) => m.locality === 'cloud' && working(m)),
     rolesSet: s.roles.cheap !== undefined || s.roles.strong !== undefined,
+    voiceOn: s.voice.transcribe !== undefined && s.voice.transcribe.keyStatus !== 'missing',
     jevOn: s.jev.enabled,
   };
 }

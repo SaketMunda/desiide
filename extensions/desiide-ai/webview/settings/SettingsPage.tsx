@@ -16,12 +16,14 @@ import {
 import { Field, HealthLine, KeyInput, Select, TextInput, Toggle } from './fields.tsx';
 import { onboardingProgress, prettyJson } from './logic.ts';
 import { ModelForm } from './ModelForm.tsx';
+import { VoiceSection } from './VoiceSection.tsx';
 import { useSettingsStore, type SettingsStore } from './store.ts';
 
 const SECTIONS: ReadonlyArray<{ id: SettingsSection; label: string; icon: string }> = [
   { id: 'start', label: 'Get started', icon: 'rocket' },
   { id: 'models', label: 'Models', icon: 'server-environment' },
   { id: 'roles', label: 'Roles', icon: 'organization' },
+  { id: 'voice', label: 'Voice', icon: 'mic' },
   { id: 'jev', label: 'Jev', icon: 'lightbulb-sparkle' },
   { id: 'gating', label: 'Gating', icon: 'shield' },
   { id: 'project', label: 'Project', icon: 'folder' },
@@ -87,6 +89,13 @@ export function SettingsPage() {
             {section === 'start' && <StartSection s={s} store={store} update={update} go={go} />}
             {section === 'models' && <ModelsSection s={s} store={store} />}
             {section === 'roles' && <RolesSection s={s} />}
+            {section === 'voice' && (
+              <VoiceSection
+                s={s}
+                test={store.voiceTest}
+                setTest={(voiceTest) => update({ voiceTest })}
+              />
+            )}
             {section === 'jev' && <JevSection s={s} store={store} update={update} />}
             {section === 'gating' && <GatingSection s={s} />}
             {section === 'project' && <ProjectSection s={s} />}
@@ -279,7 +288,20 @@ function StartSection({
             Change roles
           </Button>
         </Step>
-        <Step n={4} done={p.jevOn} title="Turn on Jev" optional>
+        <Step n={4} done={p.voiceOn} title="Talk to Desiide">
+          <p class="ds-muted">
+            Typing is slow. Hold <kbd>{s.voice.hotkey}</kbd>, say what you want, let go. Pick a
+            speech-to-text service and say hello.
+          </p>
+          <Button
+            variant={p.voiceOn ? 'ghost' : 'secondary'}
+            icon="mic"
+            onClick={() => go('voice')}
+          >
+            {p.voiceOn ? 'Voice settings' : 'Set up voice'}
+          </Button>
+        </Step>
+        <Step n={5} done={p.jevOn} title="Turn on Jev" optional>
           <p class="ds-muted">
             Jev makes the routing and risk calls. It only sees metadata (paths, sizes, command
             names), never your code. Without it, built-in rules make the same calls.
@@ -288,7 +310,7 @@ function StartSection({
             See exactly what Jev gets
           </Button>
         </Step>
-        <Step n={5} done={false} title="Try it">
+        <Step n={6} done={false} title="Try it">
           <p class="ds-muted">A small, read-only first task on this project.</p>
           <Button
             icon="play"

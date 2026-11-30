@@ -538,3 +538,98 @@ body:has(.ds-page) {
     padding: 0 var(--desiide-space-3) 48px;
   }
 }
+
+/* --- Voice (VOX-1) --- */
+.ds-voice-presets {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.ds-voice-preset {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 1px solid var(--desiide-border);
+  border-radius: var(--desiide-radius);
+  background: transparent;
+  color: var(--desiide-fg);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    border-color var(--desiide-motion-fast) ease,
+    background var(--desiide-motion-fast) ease;
+}
+.ds-voice-preset:hover {
+  border-color: color-mix(in srgb, var(--desiide-select) 50%, transparent);
+}
+.ds-voice-preset.is-on {
+  border-color: var(--desiide-select);
+  background: color-mix(in srgb, var(--desiide-select) 10%, transparent);
+}
+.ds-voice-preset:focus-visible {
+  outline: 1px solid var(--desiide-focus);
+  outline-offset: 2px;
+}
+.ds-voice-preset__head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  color: var(--desiide-fg-strong);
+}
+.ds-voice-preset__blurb {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--desiide-fg-muted);
+}
+.ds-voice-where {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  font-size: 12px;
+  color: var(--desiide-fg-muted);
+}
+.ds-textarea {
+  width: 100%;
+  min-height: 72px;
+  resize: vertical;
+  font-family: var(--desiide-font-mono);
+}
+.ds-voice-result {
+  display: grid;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.ds-voice-result dt {
+  font: 500 11px var(--desiide-font-mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--desiide-fg-muted);
+}
+.ds-voice-result dd {
+  margin: 2px 0 0;
+  font-size: 13px;
+  color: var(--desiide-fg);
+}
+.ds-voice-result dd.is-final {
+  color: var(--desiide-fg-strong);
+  font-weight: 500;
+}
+.ds-voice-result__meta dd {
+  font: 11.5px var(--desiide-font-mono);
+  color: var(--desiide-fg-muted);
+}
+.ds-voice-error {
+  margin: 10px 0 0;
+  font-size: 12.5px;
+}
+kbd {
+  padding: 1px 5px;
+  border: 1px solid var(--desiide-border);
+  border-radius: 4px;
+  font: 11px var(--desiide-font-mono);
+}

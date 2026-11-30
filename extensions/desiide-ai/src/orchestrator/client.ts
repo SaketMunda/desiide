@@ -1,6 +1,7 @@
 import {
   ClientMethods,
   LogNotification,
+  VoicePartial,
   PROTOCOL_VERSION,
   RpcErrorCode,
   ServerMethods,
@@ -148,6 +149,7 @@ export class OrchestratorClient {
   private disposed = false;
   private readonly statusListeners = new Set<(status: OrchestratorStatus) => void>();
   private readonly eventListeners = new Set<(event: TaskEvent) => void>();
+  private readonly partialListeners = new Set<(partial: VoicePartial) => void>();
 
   constructor(opts: OrchestratorClientOptions) {
     this.opts = opts;
@@ -168,6 +170,12 @@ export class OrchestratorClient {
   onEvent(listener: (event: TaskEvent) => void): Disposable {
     this.eventListeners.add(listener);
     return { dispose: () => this.eventListeners.delete(listener) };
+  }
+
+  /** Live dictation text (VOX-1), validated. */
+  onVoicePartial(listener: (partial: VoicePartial) => void): Disposable {
+    this.partialListeners.add(listener);
+    return { dispose: () => this.partialListeners.delete(listener) };
   }
 
   async request<M extends ClientMethod>(
@@ -402,6 +410,10 @@ export class OrchestratorClient {
       } else {
         for (const listener of this.eventListeners) listener(parsed.event);
       }
+    });
+    connection.onNotification('voice.partial', (raw: unknown) => {
+      const parsed = VoicePartial.safeParse(raw);
+      if (parsed.success) for (const listener of this.partialListeners) listener(parsed.data);
     });
     connection.onNotification('log', (raw: unknown) => {
       const parsed = LogNotification.safeParse(raw);
