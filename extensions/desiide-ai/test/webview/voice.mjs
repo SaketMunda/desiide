@@ -216,7 +216,11 @@ try {
     assert.ok(await page.$('.desiide-prompt__chip >> text=total.ts'));
     assert.equal(await page.evaluate(() => document.activeElement?.id), 'desiide-prompt');
     // AC6: screen readers hear what landed.
-    assert.ok(await page.$('[role="status"][aria-live="polite"] >> text=Added: fix the cart total rounding in total.ts.'));
+    assert.ok(
+      await page.$(
+        '[role="status"][aria-live="polite"] >> text=Added: fix the cart total rounding in total.ts.',
+      ),
+    );
     await page.screenshot({ path: join(shots, `voice-${theme}-landed.png`) });
 
     // A late result for a cancelled session never lands.

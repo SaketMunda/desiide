@@ -114,7 +114,7 @@ describe.skipIf(!LIVE)('VOX-1 live dictation eval', () => {
       ? {
           id: 'polish',
           provider: env('DESIIDE_LIVE_POLISH_PROVIDER') ?? 'openai-compatible',
-          model: env('DESIIDE_LIVE_POLISH_MODEL') ?? 'llama-3.1-8b-instant',
+          model: env('DESIIDE_LIVE_POLISH_MODEL') ?? 'qwen/qwen3.8-27b',
           baseUrl: polishUrl,
           ...(secrets['secret:polish'] ? { apiKey: 'secret:polish' } : {}),
         }

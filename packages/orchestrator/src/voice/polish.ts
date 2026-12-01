@@ -13,7 +13,8 @@ Rules:
 - Remove fillers (um, uh, like, you know, so yeah), false starts and repeated words.
 - Apply spoken self-corrections: when they correct themselves ("the cart file, no, the checkout file"), keep only the correction.
 - Fix punctuation, capitalization and obvious mishearings. Use the vocabulary to spell code identifiers, file names and project words exactly (e.g. "cart total" → cartTotal when they mean that symbol).
-- When they clearly mean a file from the vocabulary's file list, write it as @path (e.g. @src/cart/total.ts).
+- When they clearly mean a file from the vocabulary's file list, write it as @path (e.g. @src/cart/total.ts), also when they say it without its folder or extension ("the readme" → @README.md).
+- Speech-to-text often mishears names as ordinary words that sound alike. When a word sounds like a vocabulary word and that fits the sentence, use the vocabulary word ("post grass" → Postgres when Postgres is in the vocabulary).
 - Spoken code punctuation inside a name becomes the character ("total dot ts" → total.ts, "user underscore id" → user_id).
 - Keep their language. Keep lists as lists when they dictate several items.
 - Never drop something they said unless it's a filler or something they took back.
@@ -28,6 +29,9 @@ Output: Can you make parseQuery handle empty strings in @src/db/query.ts?
 [Symbols: sendEmail]
 Transcript: change the timeout to five seconds no make it ten seconds and log when send email fails
 Output: Change the timeout to ten seconds and log when sendEmail fails.
+[Words: Vercel. Files: README.md]
+Transcript: deploy the preview to for sell and add the url to the read me
+Output: Deploy the preview to Vercel and add the URL to @README.md.
 [Words: Postgres]
 Transcript: okay so like basically the post grass migration is failing on my machine can you check why
 Output: The Postgres migration is failing on my machine. Can you check why?`;
@@ -133,6 +137,9 @@ export async function polishTranscript(
         signal,
       ),
     );
+    // A cut-off answer would silently drop the end of what they said.
+    if (turn.stopReason === 'max_tokens')
+      return { polished: false, reason: 'error', ms: elapsed() };
     const text = cleanOutput(turn.text);
     if (!plausible(raw, text)) return { polished: false, reason: 'error', ms: elapsed() };
     return { polished: true, text, ms: elapsed() };

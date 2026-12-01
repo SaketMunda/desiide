@@ -7,3 +7,6 @@ editor/
 
 # Generated from extensions/desiide-ai/themes/palette.ts (pnpm -F desiide-ai themes)
 extensions/desiide-ai/themes/*.json
+
+# Local dictation-eval recordings and reports (gitignored)
+packages/orchestrator/src/voice/eval/audio/
