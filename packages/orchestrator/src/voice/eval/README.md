@@ -12,7 +12,7 @@ that should land in the Prompt Box.
    ```sh
    DESIIDE_LIVE=1 DESIIDE_LIVE_STT=deepgram DESIIDE_LIVE_DEEPGRAM_KEY=… \
    DESIIDE_LIVE_POLISH_URL=https://api.groq.com/openai/v1 DESIIDE_LIVE_POLISH_KEY=… \
-   DESIIDE_LIVE_POLISH_MODEL=<fast model> \
+   DESIIDE_LIVE_POLISH_MODEL=qwen/qwen3.8-27b \
    pnpm -F @desiide/orchestrator exec vitest run src/voice/eval
    ```
 

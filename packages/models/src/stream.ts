@@ -8,6 +8,8 @@ export interface CollectedTurn {
   toolCalls: ToolCallRequest[];
   providerState?: ProviderState;
   usage?: { inputTokens: number; outputTokens: number };
+  /** How the turn ended (`max_tokens` = cut off). Absent if the stream ended without `done`. */
+  stopReason?: Extract<StreamEvent, { type: 'done' }>['stopReason'];
 }
 
 /** Drains a stream into one turn. An `error` event is thrown as a `ModelError`. */
@@ -38,6 +40,7 @@ export async function collectTurn(stream: AsyncIterable<StreamEvent>): Promise<C
         });
       }
       case 'done':
+        turn.stopReason = event.stopReason;
         return turn;
     }
   }

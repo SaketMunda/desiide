@@ -23,6 +23,7 @@ describe('collectTurn', () => {
     expect(turn).toEqual({
       text: 'Hi',
       reasoning: 'Thinking',
+      stopReason: 'tool_calls',
       toolCalls: [{ id: 'c', name: 'read_file', args: '{}' }],
       providerState: { owner: 'm', data: [1] },
       usage: { inputTokens: 1, outputTokens: 2 },

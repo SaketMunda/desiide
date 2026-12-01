@@ -211,6 +211,17 @@ describe('voice.* over JSON-RPC', () => {
     expect(r).toMatchObject({ polished: false, polishSkipped: 'error', text: r.raw });
   });
 
+  it('a polish cut off by the token limit is rejected (the end of what they said would be lost)', async () => {
+    const cut = createFakeModelAdapter({
+      id: 'cut',
+      turns: [{ text: 'Fix the cart total in', stopReason: 'max_tokens' }],
+    });
+    const { send } = await setup({ polish: cut });
+    await send('voice.start', { sessionId: 'v1', format });
+    const r = VoiceResult.parse(await send('voice.stop', { sessionId: 'v1' }));
+    expect(r).toMatchObject({ polished: false, polishSkipped: 'error', text: r.raw });
+  });
+
   it('no chat model → raw, marked no_model; empty speech → empty text', async () => {
     const a = await setup({ polish: 'none' });
     await a.send('voice.start', { sessionId: 'v1', format });
